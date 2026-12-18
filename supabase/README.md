@@ -1,36 +1,9 @@
 # Acceso con usuario y contraseña
 
-Este acceso no utiliza Supabase Auth. Las contraseñas se reciben por HTTPS en una Edge Function y se guardan con hash bcrypt; la clave `service_role` solo se configura en Supabase y nunca se publica en la web. El registro no solicita correo, así que todavía no existe recuperación de contraseña. El token de acceso solo vive en memoria; al recargar la página, hay que volver a iniciar sesión.
+El registro usa funciones RPC de Postgres directamente; no requiere Supabase Auth ni Edge Functions. Las tablas permanecen privadas con RLS y las funciones validan las credenciales, guardan las contraseñas con bcrypt y devuelven sesiones opacas. El cliente solo usa la clave pública `anon`; nunca expongas `service_role`.
 
-1. Instala Supabase CLI e inicia sesión:
+Como ya aplicaste la migración inicial, aplica también `20261218030000_lexarena_public_account_rpc.sql` desde **Supabase Dashboard → SQL Editor** para permitir que el rol `anon` invoque únicamente estas funciones. Luego publica `lexarena_v3.html` en GitHub Pages. No configures secretos ni opciones CORS de Edge Functions.
 
-   ```sh
-   supabase login
-   supabase link --project-ref hhqheasrzozyaudbeffi
-   ```
+Los usuarios deben tener de 3 a 20 caracteres (letras sin tilde, números o `_`); las contraseñas deben tener al menos 8 caracteres. Sin correo no hay recuperación de contraseña. El token vive solo en memoria; al recargar, hay que volver a iniciar sesión.
 
-2. Ejecuta `supabase db push` para aplicar la migración.
-3. Configura el origen permitido y publica la función:
-
-   ```sh
-   supabase secrets set LEXARENA_ALLOWED_ORIGINS=https://kouhhz.github.io
-   supabase functions deploy lexarena-api
-   ```
-
-Los usuarios deben tener de 3 a 20 caracteres (letras sin tilde, números o `_`); las contraseñas deben tener al menos 8 caracteres. La base limita los intentos de acceso y la creación repetida de cuentas.
-
-Para probar abriendo `lexarena_v3.html` directamente como archivo local, activa temporalmente el origen opaco `null`:
-
-```sh
-supabase secrets set LEXARENA_ALLOW_FILE_ORIGIN=true
-supabase functions deploy lexarena-api
-```
-
-No dejes esta opción activa en producción. La URL publicada ya usa un origen normal y queda permitida por `LEXARENA_ALLOWED_ORIGINS`.
-
-Después de probar localmente, desactívala y vuelve a publicar la función:
-
-```sh
-supabase secrets set LEXARENA_ALLOW_FILE_ORIGIN=false
-supabase functions deploy lexarena-api
-```
+La llamada directa desde el navegador no puede verificar la IP del jugador. El límite por cliente usa un identificador aleatorio de la sesión de la página y, por tanto, se puede evadir; las tablas y contraseñas no quedan expuestas, pero la protección contra creación automatizada de cuentas es menor que con una Edge Function.

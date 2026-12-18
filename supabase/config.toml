@@ -1,4 +1,1 @@
 project_id = "hhqheasrzozyaudbeffi"
-
-[functions.lexarena-api]
-verify_jwt = false
