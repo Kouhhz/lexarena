@@ -175,8 +175,8 @@ nav button.on{color:var(--coffee-gold);background:rgba(216,183,124,.09)}
     <div class="header-stats">
       <span class="header-stat" id="hLv"></span><span class="header-stat" id="hSt"></span>
       <span class="header-stat" id="hEn"></span><span class="header-stat" id="hCo"></span>
-      <button id="hGm" onclick="gemShop()" aria-label="Comprar Sellos Legales"></button>
-      <button id="cloudStatus" class="cloud-status" data-state="loading" onclick="authPanel()" aria-label="Cuenta y sincronización"></button>
+      <button id="hGm" onclick="gemShop()" aria-label="Ver tus sellos"></button>
+      <button id="cloudStatus" class="cloud-status" data-state="loading" onclick="authPanel()" aria-label="Tu cuenta y tu avance"></button>
       <button id="bell" onclick="openNotifs()" class="relative" aria-label="Notificaciones"><span id="bellIcon"></span><i id="badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] rounded-full px-1 not-italic"></i></button>
     </div>
   </div>
@@ -301,7 +301,7 @@ function cloudHeader(){
  const state=cloudUser?(cloudSaveNotice?"error":"connected"):catalogStatus==="error"?"error":catalogStatus==="loading"?"loading":"offline";
  b.dataset.state=state;
  b.innerHTML=uiIcon(state==="connected"?"cloudCheck":state==="error"?"cloudOff":"cloud",19);
- b.title=cloudUser?(cloudSaveNotice?"No pudimos guardar tu avance · "+cloudUser.email:"Tu avance está guardado · "+cloudUser.email):state==="error"?"No pudimos conectar con tu cuenta":"Guarda tu avance para seguir jugando en otros dispositivos";
+ b.title=cloudUser?(cloudSaveNotice?"Uy, no pudimos guardar tu avance · "+cloudUser.email:"¡Listo! Tu avance está guardado · "+cloudUser.email):state==="error"?"Uy, no pudimos conectar ahora. Toca para ver opciones":"Toca aquí para guardar tu avance y seguir jugando en otros dispositivos";
  b.setAttribute("aria-label",b.title);
 }
 const MAT={Civil:"📜",Penal:"🔨",Constitucional:"🏛️",Administrativo:"🗂️"};
@@ -310,10 +310,10 @@ const MAT={Civil:"📜",Penal:"🔨",Constitucional:"🏛️",Administrativo:"�
    NOTIFICACIONES: frases por contexto (edita libremente)
    ===================================================== */
 const NF={
- study:["¿Repasamos tres ideas en un par de minutos?","Un ratito de práctica y listo. ¡Sin gastar energía!","¿Te suena esta palabra? La buscamos juntos en el glosario.","Cuando tengas un momento, hacemos un repaso cortito.","Unos minutos de práctica te acercan a tu meta.","Me tocó un caso interesante. ¿Me ayudas con Penal?","No dejemos que se enfríe esa racha. ¿Jugamos?","¡Tu racha y yo te estamos esperando!"],
- fail:["No pasa nada, hasta los mejores se equivocan. ¿Probamos otra vez?","Esa no era, pero ya casi. ¡Vamos con otra!","Un tropiezo no decide el caso. ¡Tú puedes!"],
- win:["¡Ganaste el caso! Lexito está celebrando contigo.","¡Qué buena jugada! Se nota cuánto has practicado.","¡Bien defendido! Vas por muy buen camino."]};
-const FRASES=["¡Hoy es un buen día para ganar un caso!","No olvides tu racha de estudio.","¡Toca mi toga y verás cómo brilla!","Yo creo en ti y en la presunción de inocencia."];
+ study:["¿Aprendemos algo nuevo en un par de minutos?","Una rondita rápida y listo. ¡Tú puedes!","¿Te suena esta palabra? La buscamos juntos.","Un ratito de práctica te acerca a tu meta.","¡Tengo un caso interesante! ¿Lo resolvemos?","¿Jugamos una ronda? Tu racha te espera.","¡Vamos paso a paso, que ya estás avanzando!"],
+ fail:["¡No pasa nada! Cada error te enseña algo.","Esa no era, ¡pero ya casi! Vamos con otra.","Un tropiezo no decide el caso. ¡Tú puedes!"],
+ win:["¡Ganaste! Lexito está celebrando contigo.","¡Qué buena jugada! Se nota tu práctica.","¡Caso resuelto! Vas por muy buen camino."]};
+const FRASES=["¡Hoy es un gran día para ganar un caso!","¡Tu racha va creciendo!","¡Toca mi toga y verás cómo brilla!","¡Yo creo en ti! Vamos paso a paso."];
 
 /* =====================================================
    ECONOMÍA DE DOBLE MONEDA
@@ -347,7 +347,7 @@ function normalizeState(value){
 }
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(S))}
- catch(e){console.error("No se pudo guardar el progreso local.",e);toast("No pudimos guardar tu avance en este dispositivo.")}
+ catch(e){console.error("No se pudo guardar el progreso local.",e);toast("Uy, no pudimos guardar tu avance aquí.")}
  if(cloudUser&&cloudReady){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloudNow,900)}
 }
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],shuf=a=>[...a].sort(()=>Math.random()-.5);
@@ -360,10 +360,10 @@ const fmt=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+":"+St
 /* Racha diaria. Cada 7 días seguidos regala 3 💎 (una sola vez por hito) */
 function activity(){const t=today();if(S.last===t)return;const y=new Date();y.setDate(y.getDate()-1);
  S.streak=S.last===y.toISOString().slice(0,10)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=t;
- if(S.streak%7===0&&S.s7!==S.streak){S.s7=S.streak;S.gems+=3;toast("🔥 ¡Una semana seguida! Ganaste 3 sellos.")}}
+ if(S.streak%7===0&&S.s7!==S.streak){S.s7=S.streak;S.gems+=3;toast("🔥 ¡Una semana seguida! ¡Ganaste 3 sellos!")}}
 /* gain(xp, lexcoins, sellos). El Pase de Grado duplica los LexCoins. Subir de nivel da 5 💎 */
 function gain(xp,c,g){const l0=lvl();S.xp+=xp;S.coins+=Math.round(c*(S.prem?2:1));S.gems+=g||0;activity();
- if(lvl()>l0){S.gems+=5;toast("🎉 ¡Subiste al nivel "+lvl()+"! Ganaste 5 sellos.")}save();header()}
+ if(lvl()>l0){S.gems+=5;toast("🎉 ¡Subiste al nivel "+lvl()+"! ¡Aquí tienes 5 sellos!") }save();header()}
 
 /* =====================================================
    SISTEMA DE ENERGÍA ⚡ (máx. 10, +1 cada 30 min)
@@ -376,18 +376,18 @@ function en(){const n=Date.now();if(S.en>=MAXE){S.et=n;return S.en}
  const k=Math.floor((n-S.et)/REG);if(k>0){S.en=Math.min(MAXE,S.en+k);S.et=S.en>=MAXE?n:S.et+k*REG}return S.en}
 function spend(c){if(S.prem)return true;if(en()<c){empty(c);return false}S.en-=c;save();header();return true}
 /* Modal "Lexito está agotado": esperar / anuncio / comprar con 💎 / Pase de Grado */
-function empty(c){modal(`<div class="text-center"><div class="text-6xl">😴</div><h2 class="text-xl font-bold mt-1">Lexito necesita descansar</h2>
- <p class="text-sm text-slate-300 my-2">Te falta energía para seguir. Tienes ${S.en} y necesitas ${c}. Puedes esperar ${fmt(REG-(Date.now()-S.et))} o elegir una opción:</p>
- <button class="btn2" onclick="closeModal()">Esperar un poco</button>
- <button class="btn2" onclick="ad()">Ver anuncio y ganar 2 de energía</button>
- <button class="btn2" onclick="buyEn()">Cambiar 5 sellos por 10 de energía</button>
- <button class="btn" onclick="paywall('Juega sin preocuparte por la energía')">Pase de Grado: energía sin límite</button></div>`)}
-function ad(){modal(`<div class="text-center"><div class="text-5xl idle">📺</div><p class="mt-2">Lexito está juntando energía para ti…</p><div class="bar mt-3"><i id="ab" style="width:0;transition:width 4s linear"></i></div></div>`);
+function empty(c){modal(`<div class="text-center"><div class="text-6xl">😴</div><h2 class="text-xl font-bold mt-1">¡Lexito necesita una pausa!</h2>
+ <p class="text-sm text-slate-300 my-2">Te quedan ${S.en} de energía y necesitas ${c}. En ${fmt(REG-(Date.now()-S.et))} tendrás más. ¿Qué hacemos?</p>
+ <button class="btn2" onclick="closeModal()">Vuelvo luego</button>
+ <button class="btn2" onclick="ad()">Recuperar 2 de energía · anuncio de prueba</button>
+ <button class="btn2" onclick="buyEn()">Usar 5 sellos para recuperar energía</button>
+ <button class="btn" onclick="paywall('Juega todo lo que quieras')">Conocer el Pase · energía ilimitada</button></div>`)}
+function ad(){modal(`<div class="text-center"><div class="text-5xl idle">📺</div><p class="mt-2">Lexito está recargando energía…</p><div class="bar mt-3"><i id="ab" style="width:0;transition:width 4s linear"></i></div></div>`);
  setTimeout(()=>$("ab")&&($("ab").style.width="100%"),50);
  setTimeout(()=>{S.en=Math.min(MAXE,S.en+2);if(S.en>=MAXE)S.et=Date.now();save();header();closeModal();toast("¡Listo! Recuperaste 2 de energía.")},4200)}
 function buyEn(){if(S.gems<5)return gemShop("Te hacen falta sellos para cambiar por energía.");S.gems-=5;S.en+=10;save();header();closeModal();toast("¡Ya tienes 10 de energía!") }
 /* Compra de Sellos con dinero real (SIMULADA en esta demo) */
-function gemShop(msg){modal(`<div class="text-center"><h2 class="text-xl font-bold text-amber-400">💎 Sellos legales</h2>${msg?`<p class="text-sm text-red-300">${msg}</p>`:""}<p class="text-xs text-slate-400 mb-2">Tienda de prueba: no se te cobrará nada.</p>
+function gemShop(msg){modal(`<div class="text-center"><h2 class="text-xl font-bold text-amber-400">💎 Sellos de LexArena</h2>${msg?`<p class="text-sm text-red-300">${msg}</p>`:""}<p class="text-xs text-slate-400 mb-2">Tienda de prueba · No se hará ningún cobro.</p>
  ${[[10,10],[55,50],[120,100]].map(p=>`<button class="btn2" onclick="S.gems+=${p[0]};save();header();toast('+${p[0]} 💎');gemShop()">${p[0]} 💎 · Bs. ${p[1]}</button>`).join("")}<button class="btn" onclick="closeModal()">Cerrar</button></div>`)}
 
 /* =====================================================
@@ -405,8 +405,8 @@ function openNotifs(){S.unread=0;save();header();modal(`<h2 class="text-lg font-
 const flashOn=()=>S.fl&&Date.now()<S.fl.u;
 const price=i=>flashOn()&&S.fl.id===i.id?Math.ceil(i.p/2):i.p;
 function offer(){const n=Date.now();if(flashOn()||n<S.fn)return;const c=SHOP.filter(i=>!S.own.includes(i.id));if(!c.length)return;
- const i=pick(c);S.fl={id:i.id,u:n+36e5};S.fn=n+7*36e5;pushNote("🔥 Oferta de la Tienda: "+i.n+" al 50% durante 1 hora")}
-function flashBar(){if(!flashOn())return"";const i=SHOP.find(x=>x.id===S.fl.id);return `<div id="fbar" class="flash-notice"><span><strong>Oferta</strong> · ${i.e} ${i.n} · <strong>-50%</strong> <span id="fcd"></span></span><button class="btn2" onclick="go('shop')">Ver</button></div>`}
+ const i=pick(c);S.fl={id:i.id,u:n+36e5};S.fn=n+7*36e5;pushNote("✨ ¡Oferta relámpago! "+i.n+" a mitad de precio por 1 hora.")}
+function flashBar(){if(!flashOn())return"";const i=SHOP.find(x=>x.id===S.fl.id);return `<div id="fbar" class="flash-notice"><span><strong>¡A mitad de precio!</strong> · ${i.e} ${i.n} · <strong>-50%</strong> <span id="fcd"></span></span><button class="btn2" onclick="go('shop')">La quiero</button></div>`}
 
 /* =====================================================
    LIGAS SEMANALES: Bronce → Plata → Oro → Diamante
@@ -433,7 +433,7 @@ function header(){const l=lvl(),a=TH[l-1],b=TH[l]||TH[3],e=en();
  $("hBar").style.width=(l===4?100:(S.xp-a)/(b-a)*100)+"%";
  $("badge").textContent=S.unread||"";$("badge").style.display=S.unread?"block":"none"}
 function tick(){header();const c=$("fcd");if(c){if(flashOn())c.textContent=fmt(S.fl.u-Date.now());else $("fbar").style.display="none"}}
-const TABS=[["home","home","Inicio"],["study","book","A practicar"],["arena","sword","Desafíos"],["shop","shop","Tienda"],["profile","user","Mi perfil"]];
+const TABS=[["home","home","Inicio"],["study","book","Aprender"],["arena","sword","Jugar"],["shop","shop","Tienda"],["profile","user","Mi perfil"]];
 let tab="home",tm=null;
 function go(t){if(onlineMatch){confirmLeaveOnlineMatch();return}
  if(t!=="arena")disconnectLobby();clearInterval(tm);$("tip").style.display="none";tab=t;
@@ -469,39 +469,39 @@ function talk(){const l=$("lex"),b=$("bub");l.classList.remove("idle");void l.of
 const SCR={
  home(){const left=864e5-(Date.now()-S.gift),can=left<=0;
   return `<div class="text-center">${mascot()}<h2 class="text-xl font-bold mt-2">Lexito · ${STAGE[lvl()-1]}</h2><p class="text-slate-400 text-sm">${S.xp} puntos · Liga ${LG[S.lg][1]} ${LG[S.lg][0]}</p></div>${flashBar()}
-  <div class="home-actions grid grid-cols-2 gap-2"><button class="home-action" onclick="daily()">${uiIcon("gift",17)}<span>${can?"Regalo diario":"Regalo en "+Math.ceil(left/36e5)+" h"}</span></button><button class="home-action" aria-label="Caso del Día, recompensa ${S.cd===today()?"completada":"disponible"}" onclick="casoDia()">${uiIcon(S.cd===today()?"check":"balance",17)}<span>Caso del Día</span></button></div>
-  <button class="home-glossary" onclick="glos()">${uiIcon("book",16)}Glosario jurídico gratis</button>
-  <div class="card home-progress text-sm"><div class="home-progress-title"><b class="text-amber-400">Progreso por materia</b><button onclick="go('study')">Ir a estudiar ${uiIcon("arrow",14)}</button></div>${Object.keys(MAT).map(m=>`<div class="home-progress-row"><div class="flex justify-between"><span>${MAT[m]} ${m}</span><span>${pct(m)}%</span></div><div class="bar"><i style="width:${pct(m)}%"></i></div></div>`).join("")}</div>`},
- study(){return `<h2 class="text-xl font-bold text-amber-400">📚 A estudiar</h2><p class="text-slate-400 text-sm mb-2">Repasar cuesta 1 de energía y hacer una prueba, 3. ${S.prem?"Con tu Pase puedes jugar sin límite.":""}</p>
-  <div class="card p-3 mb-3 vipbox"><div class="font-bold">🌱 Empezar desde cero</div><p class="text-xs text-slate-400 mb-1">Practica palabras nuevas. Las tarjetas y el glosario son gratis.</p><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="tcards()">🃏 Palabras nuevas</button><button class="btn2" onclick="match()">🧩 Une las parejas · 1 energía</button></div><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="glos()">📖 Glosario</button><button class="btn2" onclick="examC()">🎓 Reto de palabras</button></div></div>
+  <div class="home-actions grid grid-cols-2 gap-2"><button class="home-action" onclick="daily()">${uiIcon("gift",17)}<span>${can?"¡Regalo diario!":"Regalo en "+Math.ceil(left/36e5)+" h"}</span></button><button class="home-action" aria-label="Caso del Día, ${S.cd===today()?"ya jugaste":"listo para jugar"}" onclick="casoDia()">${uiIcon(S.cd===today()?"check":"balance",17)}<span>Caso del Día</span></button></div>
+  <button class="home-glossary" onclick="glos()">${uiIcon("book",16)}Palabras del Derecho · gratis</button>
+  <div class="card home-progress text-sm"><div class="home-progress-title"><b class="text-amber-400">Lo que ya sabes</b><button onclick="go('study')">¡A aprender! ${uiIcon("arrow",14)}</button></div>${Object.keys(MAT).map(m=>`<div class="home-progress-row"><div class="flex justify-between"><span>${MAT[m]} ${m}</span><span>${pct(m)}%</span></div><div class="bar"><i style="width:${pct(m)}%"></i></div></div>`).join("")}</div>`},
+ study(){return `<h2 class="text-xl font-bold text-amber-400">📚 ¡A jugar y aprender!</h2><p class="text-slate-400 text-sm mb-2">Algunas actividades usan energía; verás cuánto cuesta cada una. ${S.prem?"Con tu Pase puedes jugar sin límite.":"¡Las partidas en línea y el glosario son gratis!"}</p>
+  <div class="card p-3 mb-3 vipbox"><div class="font-bold">🌱 ¿Empezamos desde cero?</div><p class="text-xs text-slate-400 mb-1">Aprende palabras nuevas a tu ritmo. Las tarjetas y el glosario son gratis.</p><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="tcards()">🃏 Aprender palabras</button><button class="btn2" onclick="match()">🧩 Une las parejas · 1 energía</button></div><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="glos()">📖 Ver el glosario</button><button class="btn2" onclick="examC()">🎓 Reto de palabras</button></div></div>
   <div class="subject-grid">${Object.keys(MAT).map(m=>`<div class="card p-3 mb-3"><div class="flex justify-between font-bold"><span>${MAT[m]} ${m}</span><span class="text-amber-400">${pct(m)}%</span></div><div class="bar my-2"><i style="width:${pct(m)}%"></i></div>
-  <div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="fc('${m}')">🃏 Tarjetas · 1 energía</button><button class="btn2" onclick="sim('${m}')">⏱️ Prueba · 3 energía</button></div></div>`).join("")}</div>`},
- arena(){const nx=LT[S.lg]||0;return `<h2 class="text-xl font-bold text-amber-400">⚔️ Desafíos</h2>
-  <div class="card p-3 my-2"><div class="flex justify-between font-bold"><span>${LG[S.lg][1]} Liga ${LG[S.lg][0]}</span><span>${S.wp}${S.lg<3?" / "+nx:""} puntos</span></div><div class="bar my-2"><i style="width:${S.lg<3?Math.min(100,S.wp/nx*100):100}%"></i></div><p class="text-xs text-slate-400">${S.lg<3?"Gana "+nx+" puntos esta semana y sube de liga el lunes.":"¡Llegaste a la liga más alta!"} Juicio: +30 puntos · Duelo: +20.</p></div>
+  <div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="fc('${m}')">🃏 Practicar · 1 energía</button><button class="btn2" onclick="sim('${m}')">⏱️ Jugar una ronda · 3 energía</button></div></div>`).join("")}</div>`},
+ arena(){const nx=LT[S.lg]||0;return `<h2 class="text-xl font-bold text-amber-400">⚔️ ¡A jugar!</h2>
+  <div class="card p-3 my-2"><div class="flex justify-between font-bold"><span>Tu liga: ${LG[S.lg][1]} ${LG[S.lg][0]}</span><span>${S.wp}${S.lg<3?" / "+nx:""} puntos</span></div><div class="bar my-2"><i style="width:${S.lg<3?Math.min(100,S.wp/nx*100):100}%"></i></div><p class="text-xs text-slate-400">${S.lg<3?"¡Gana "+nx+" puntos esta semana y sube de liga el lunes!":"¡Llegaste a la liga más alta!"} Juicio: +30 · Duelo: +20 puntos.</p></div>
   ${onlineLobbyCard()}
-  <button class="btn" onclick="juicio()">🏛️ Juicio · 2 de energía</button><button class="btn2" onclick="duel()">Practicar contra LexBot · 2 de energía</button>
-  <h3 class="font-bold mt-4 mb-2">🏆 Tabla de posiciones</h3>${board()}`},
+  <button class="btn" onclick="juicio()">🏛️ Juicio virtual · 2 de energía</button><button class="btn2" onclick="duel()">🤖 Practicar con un bot · 2 de energía</button>
+  <h3 class="font-bold mt-4 mb-2">🏆 ¿Quién va ganando?</h3>${board()}`},
  shop(){const it=i=>{const o=S.own.includes(i.id),q=i.pet?S.pet==="juez":S.eq.includes(i.id),p=price(i),f=flashOn()&&S.fl.id===i.id&&!o;
    return `<div class="card p-3 mb-2 flex items-center justify-between ${f?"flash":""}"><span>${i.e} ${i.n}${f?' <b class="text-amber-400 text-xs">-50%</b>':""}</span><button class="${o?"btn2":"btn"}" style="width:auto;margin:0;padding:8px 12px" onclick="buy('${i.id}')">${o?(q?"Quitar":"Equipar"):(f?`<s class="opacity-60">${i.p}</s> `:"")+p+(i.c==="c"?" 🪙":" 💎")}</button></div>`};
   return `<h2 class="text-xl font-bold text-amber-400">🛍️ Tienda</h2><div class="card p-3 my-2">${mascot()}</div>${flashBar()}
-  <div class="flex justify-between text-sm"><span>🪙 ${S.coins}</span><button onclick="gemShop()" class="text-amber-400 font-bold">💎 ${S.gems} · Comprar Sellos</button></div>
-  <h3 class="font-bold mt-3 mb-1">Básicos · Monedas</h3>${SHOP.filter(i=>i.c==="c").map(it).join("")}
-  <h3 class="font-bold mt-3 mb-1">Especiales · Sellos</h3>${SHOP.filter(i=>i.c==="g").map(it).join("")}
-  <h3 class="font-bold mt-3 mb-1">Incluido con el Pase</h3><div class="card p-3 flex justify-between items-center vipbox"><span>🎩 Búho VIP (monóculo y traje)</span><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="vip()">${S.prem?(S.pet==="vip"?"Quitar":"Equipar"):"🔒 Ver Pase"}</button></div>`},
- profile(){return `<h2 class="text-xl font-bold text-amber-400">👤 Perfil ${S.prem?'<span class="vip text-sm">Pase de Grado</span>':""}</h2>
-  <div class="grid grid-cols-2 gap-2 my-3 text-center">${[["Preguntas respondidas",S.ans],["Casos ganados",S.won],["Racha más larga",S.best+" 🔥"],["Puntos de experiencia",S.xp]].map(x=>`<div class="card p-3"><div class="text-2xl font-bold text-amber-400">${x[1]}</div><div class="text-xs text-slate-400">${x[0]}</div></div>`).join("")}</div>
-  ${S.prem?"":'<button class="btn" onclick="paywall()">🎓 Pase de Grado · Bs. 35/mes</button>'}${dom()}${tracker()}
-  <button class="btn2" onclick="S.mute=!S.mute;save();go('profile')">${S.mute?"🔕 Notificaciones silenciadas (activar)":"🔔 Notificaciones activas (silenciar)"}</button>
-  <button class="btn2" style="border-color:#ef4444;color:#ef4444" onclick="resetP(this)">Reiniciar progreso</button>`}};
-function resetP(b){if(b.dataset.s){localStorage.removeItem(KEY);S={...DEF};save();header();go("home")}else{b.dataset.s=1;b.textContent="¿Borramos todo tu avance? Toca otra vez para confirmar"}}
+  <div class="flex justify-between text-sm"><span>🪙 ${S.coins}</span><button onclick="gemShop()" class="text-amber-400 font-bold">💎 ${S.gems} · Conseguir sellos</button></div>
+  <h3 class="font-bold mt-3 mb-1">Accesorios · Monedas</h3>${SHOP.filter(i=>i.c==="c").map(it).join("")}
+  <h3 class="font-bold mt-3 mb-1">Accesorios especiales · Sellos</h3>${SHOP.filter(i=>i.c==="g").map(it).join("")}
+  <h3 class="font-bold mt-3 mb-1">🎓 Con tu Pase</h3><div class="card p-3 flex justify-between items-center vipbox"><span>🎩 Búho VIP, con monóculo y traje</span><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="vip()">${S.prem?(S.pet==="vip"?"Quitar":"Equipar"):"🔒 Conocer el Pase"}</button></div>`},
+ profile(){return `<h2 class="text-xl font-bold text-amber-400">👤 Mi perfil ${S.prem?'<span class="vip text-sm">Pase de Grado</span>':""}</h2>
+  <div class="grid grid-cols-2 gap-2 my-3 text-center">${[["Preguntas respondidas",S.ans],["Casos ganados",S.won],["Tu mejor racha",S.best+" 🔥"],["Puntos ganados",S.xp]].map(x=>`<div class="card p-3"><div class="text-2xl font-bold text-amber-400">${x[1]}</div><div class="text-xs text-slate-400">${x[0]}</div></div>`).join("")}</div>
+  ${S.prem?"":'<button class="btn" onclick="paywall()">🎓 Conoce el Pase · Bs. 35/mes</button>'}${dom()}${tracker()}
+  <button class="btn2" onclick="S.mute=!S.mute;save();go('profile')">${S.mute?"🔕 Avisos apagados · activar":"🔔 Avisos activos · silenciar"}</button>
+  <button class="btn2" style="border-color:#ef4444;color:#ef4444" onclick="resetP(this)">Empezar de nuevo</button>`}};
+function resetP(b){if(b.dataset.s){localStorage.removeItem(KEY);S={...DEF};save();header();go("home")}else{b.dataset.s=1;b.textContent="¿Borramos tu avance? Toca otra vez para confirmar"}}
 /* Tracker avanzado (Premium): temas donde más fallas. S.er[idPregunta]=veces fallada */
 function tracker(){const L=Object.entries(S.er).sort((a,b)=>b[1]-a[1]).slice(0,5);
- const rows=L.length?L.map(([i,n])=>`<div class="card p-2 mb-1 text-xs"><b class="text-amber-400">${Q[i][0]}</b> · la fallaste ${n} ${n===1?"vez":"veces"} — ${Q[i][1]}</div>`).join(""):'<p class="text-xs text-slate-400">¡Todavía no hay nada que repasar!</p>';
- return S.prem?`<div class="mt-3"><h3 class="font-bold text-amber-400 mb-1">📊 Temas para repasar</h3>${rows}${termStats()}</div>`:`<div class="card p-3 mt-3"><h3 class="font-bold">📊 Temas para repasar 🔒</h3><p class="text-xs text-slate-400">Descubre qué temas te vendría bien practicar un poco más.</p><button class="btn2" onclick="paywall()">Ver qué incluye el Pase</button></div>`}
-function daily(){if(Date.now()-S.gift<864e5)return toast("Tu próximo regalo llega mañana 🎁");const c=10+(Math.random()*41|0);S.gift=Date.now();gain(0,c);toast("🎁 ¡Te llevas "+c*(S.prem?2:1)+" monedas!");go("home")}
+ const rows=L.length?L.map(([i,n])=>`<div class="card p-2 mb-1 text-xs"><b class="text-amber-400">${Q[i][0]}</b> · la repasamos ${n} ${n===1?"vez":"veces"}: ${Q[i][1]}</div>`).join(""):'<p class="text-xs text-slate-400">¡Vas muy bien! Por ahora no hay nada pendiente.</p>';
+ return S.prem?`<div class="mt-3"><h3 class="font-bold text-amber-400 mb-1">📊 Lo que puedes practicar</h3>${rows}${termStats()}</div>`:`<div class="card p-3 mt-3"><h3 class="font-bold">📊 ¿Qué puedo practicar más? 🔒</h3><p class="text-xs text-slate-400">Con el Pase, Lexito te ayuda a encontrar los temas que más cuestan.</p><button class="btn2" onclick="paywall()">Ver el Pase</button></div>`}
+function daily(){if(Date.now()-S.gift<864e5)return toast("¡Mañana te espera otro regalo! 🎁");const c=10+(Math.random()*41|0);S.gift=Date.now();gain(0,c);toast("🎁 ¡Ganaste "+c*(S.prem?2:1)+" monedas!");go("home")}
 /* Compra: descuenta la moneda correspondiente (al precio con oferta si aplica) y equipa */
 function buy(id){const i=SHOP.find(x=>x.id===id),k=i.c==="c"?"coins":"gems";
- if(!S.own.includes(id)){const p=price(i);if(S[k]<p)return k==="gems"?gemShop("Te faltan "+(p-S.gems)+" 💎"):toast("Te faltan "+(p-S.coins)+" 🪙: ¡sigue estudiando!");S[k]-=p;S.own.push(id);if(i.pet)S.pet="juez";else S.eq.push(id);toast("¡Comprado! "+i.e)}
+ if(!S.own.includes(id)){const p=price(i);if(S[k]<p)return k==="gems"?gemShop("Te faltan "+(p-S.gems)+" 💎"):toast("Te faltan "+(p-S.coins)+" 🪙. ¡Una ronda más y llegas!");S[k]-=p;S.own.push(id);if(i.pet)S.pet="juez";else S.eq.push(id);toast("¡Es tuyo! "+i.e)}
  else if(i.pet)S.pet=S.pet==="juez"?"base":"juez";else S.eq=S.eq.includes(id)?S.eq.filter(x=>x!==id):[...S.eq,id];
  save();header();go("shop")}
 function vip(){if(!S.prem)return paywall("El Búho VIP es exclusivo del Pase de Grado");S.pet=S.pet==="vip"?"base":"vip";save();go("shop")}
@@ -518,17 +518,17 @@ function board(){
    ===================================================== */
 let deck=[];
 function fc(m){if(!spend(1))return;deck=shuf(Q.map((q,i)=>i).filter(i=>Q[i][0]===m));fcShow(m)}
-function fcShow(m){if(!deck.length){gain(0,5);return view(`<div class="text-center card p-6"><div class="text-6xl pop">🎓</div><h2 class="font-bold text-lg mt-2">¡Repasaste todas las tarjetas! +5 monedas</h2><button class="btn" onclick="go('study')">Volver</button></div>`)}
+function fcShow(m){if(!deck.length){gain(0,5);return view(`<div class="text-center card p-6"><div class="text-6xl pop">🎓</div><h2 class="font-bold text-lg mt-2">¡Terminaste todas las tarjetas! +5 monedas</h2><button class="btn" onclick="go('study')">Elegir otra ronda</button></div>`)}
  const q=Q[deck[0]];view(`<div class="text-sm text-slate-400 mb-2">${MAT[m]} ${m} · Quedan ${deck.length}</div><div class="card3d" onclick="$('fi').classList.toggle('f')"><div class="inner" id="fi"><div class="face">${hl(q[1])}</div><div class="face back">${q[2]}</div></div></div>
- <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Ver respuesta</button>
- <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="fcR('${m}',0)">😓 Me cuesta</button><button class="btn" onclick="fcR('${m}',1)">😎 ¡Lo sabía! +10 puntos</button></div><button class="btn2" onclick="go('study')">Salir</button>`)}
+ <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Mostrar respuesta</button>
+ <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="fcR('${m}',0)">😓 Quiero practicarla</button><button class="btn" onclick="fcR('${m}',1)">😎 ¡Me la sabía! +10 puntos</button></div><button class="btn2" onclick="go('study')">Terminar por ahora</button>`)}
 function fcR(m,easy){const id=deck.shift();S.ans++;if(easy){if(!S.ok.includes(id))S.ok.push(id);gain(10,1)}else{S.er[id]=(S.er[id]||0)+1;deck.push(id)}save();fcShow(m)}
 /* o={title,time|per,bot,done}. Los fallos se registran en S.er para el Tracker */
 function quiz(list,o){clearInterval(tm);quiz.emp=0;let i=0,right=0,bot=0,errs=[],busy=0,tot=o.per||o.time,left=tot;
  const end=()=>{clearInterval(tm);o.done({right,bot,errs,n:list.length})};
  const ans=k=>{if(busy)return;busy=1;const id=list[i],ok=k===2;
   document.querySelectorAll(".opt").forEach(b=>{if(+b.dataset.k===2)b.classList.add("ok");else if(+b.dataset.k===k)b.classList.add("ko")});
-  S.ans++;const qq=(o.pool||Q)[id];if(ok){right++;if(o.pool)mastered(qq[6]);else if(!S.ok.includes(id))S.ok.push(id)}else{errs.push(id);if(o.pool)weak(qq[6]);else{S.er[id]=(S.er[id]||0)+1;const ts=terms(qq[1]);if(ts.length){ts.forEach(weak);if(!quiz.emp){quiz.emp=1;toast("🦉 No te preocupes, vamos a repasar los conceptos básicos. ¡Todo abogado empezó desde cero!")}}}}if(o.bot&&Math.random()<.6)bot++;save();
+  S.ans++;const qq=(o.pool||Q)[id];if(ok){right++;if(o.pool)mastered(qq[6]);else if(!S.ok.includes(id))S.ok.push(id)}else{errs.push(id);if(o.pool)weak(qq[6]);else{S.er[id]=(S.er[id]||0)+1;const ts=terms(qq[1]);if(ts.length){ts.forEach(weak);if(!quiz.emp){quiz.emp=1;toast("🦉 ¡No pasa nada! Empezamos por lo básico y aprendemos juntos.")}}}}if(o.bot&&Math.random()<.6)bot++;save();
   setTimeout(()=>{i++;show()},900)};
  function show(){if(i>=list.length)return end();busy=0;if(o.per)left=o.per;const q=(o.pool||Q)[list[i]],ops=shuf([2,3,4,5]);
   view(`<div class="flex justify-between text-sm text-slate-300"><span>${o.title} · ${i+1}/${list.length}${o.bot?" · Tú "+right+" – Rival "+bot:""}</span><b id="tl" class="text-amber-400"></b></div><div class="bar my-2"><i id="tb"></i></div><div class="card p-4 my-3 font-semibold">${o.pool?q[1]:hl(q[1])}</div>${ops.map(k=>`<button class="opt" data-k="${k}">${q[k]}</button>`).join("")}`);
@@ -539,8 +539,8 @@ function quiz(list,o){clearInterval(tm);quiz.emp=0;let i=0,right=0,bot=0,errs=[]
 /* Simulacro (3⚡): ganar (≥60%) da 15 🪙; si no, 3 🪙 de consolación */
 function sim(m){if(!spend(3))return;const list=shuf(Q.map((q,i)=>i).filter(i=>Q[i][0]===m)).slice(0,5);
  quiz(list,{title:"Prueba de "+m,time:180,done:r=>{const good=r.right>=Math.ceil(r.n*.6),xp=r.right*12,c=good?15:3;gain(xp,c);notify(good?"win":"fail");
- modal(`<div class="text-center"><div class="text-5xl pop">${good?"🏆":"📘"}</div><h2 class="text-xl font-bold mt-2">${r.right} de ${r.n} correctas</h2><p class="text-amber-400">+${xp} puntos · +${c*(S.prem?2:1)} monedas</p></div>
-  ${r.errs.length?`<div class="mt-3 text-sm"><b>Para repasar:</b>${r.errs.map(i=>`<div class="card p-2 mt-1">${Q[i][1]}<br><span class="text-green-400">✔ ${Q[i][2]}</span></div>`).join("")}</div>`:""}<button class="btn" onclick="closeModal();go('study')">Continuar</button>`)}})}
+ modal(`<div class="text-center"><div class="text-5xl pop">${good?"🏆":"📘"}</div><h2 class="text-xl font-bold mt-2">${r.right} de ${r.n} correctas</h2><p class="text-amber-400">¡Ganaste ${xp} puntos y ${c*(S.prem?2:1)} monedas!</p></div>
+  ${r.errs.length?`<div class="mt-3 text-sm"><b>¡Estas las repasamos luego!</b>${r.errs.map(i=>`<div class="card p-2 mt-1">${Q[i][1]}<br><span class="text-green-400">✔ ${Q[i][2]}</span></div>`).join("")}</div>`:""}<button class="btn" onclick="closeModal();go('study')">¡A seguir aprendiendo!</button>`)}})}
 
 /* =====================================================
    MULTIJUGADOR EN TIEMPO REAL · Supabase Realtime (sin servidor propio)
@@ -556,12 +556,12 @@ let playerName=(()=>{try{return(localStorage.getItem(PLAYER_NAME_KEY)||"Estudian
 let lobbyChannel=null,lobbyStatus="offline",onlinePlayers=[],pendingChallenge=null,incomingChallenge=null,onlineMatch=null;
 let challengeTimeout=null,matchTimeout=null;
 function onlineLobbyCard(){
- const labels={offline:"Entra a la sala para ver quién está jugando.",connecting:"Conectando con la sala…",connected:"Estás en la sala. Reta a alguien que esté conectado.",error:"La sala no está disponible ahora. Puedes practicar contra LexBot."};
- const players=onlinePlayers.length?onlinePlayers.map(player=>`<div class="card p-2 mb-2 flex items-center justify-between gap-2"><span><span class="text-green-400">●</span> ${safeText(player.name)}</span><button class="btn2" style="width:auto;margin:0;padding:7px 12px" data-player-id="${safeText(player.id)}" onclick="challengeOnline(this.dataset.playerId)" ${pendingChallenge?"disabled":""}>${pendingChallenge?.target===player.id?"Reto enviado…":"Retar"}</button></div>`).join(""):'<p class="text-sm text-slate-400">Todavía no hay otros jugadores. Comparte la URL y aparecerán aquí.</p>';
- return `<section class="card p-3 my-3"><h3 class="font-bold text-amber-400">🌐 Jugar en línea · gratis</h3><p class="text-xs text-slate-400 mt-1">Conéctate y reta a una persona desde cualquier dispositivo. No necesitas crear una cuenta.</p>
- <label class="block text-xs text-slate-400 mt-3" for="onlineName">Tu nombre en la sala</label><div class="flex gap-2 mt-1"><input id="onlineName" maxlength="24" autocomplete="nickname" value="${safeText(playerName)}" class="min-w-0 flex-1 p-2 rounded-xl bg-slate-800 border border-slate-600"><button class="btn2" style="width:auto;margin:0;padding:7px 12px" onclick="setPlayerName()">Guardar</button></div>
+ const labels={offline:"Entra y mira quién anda por aquí.",connecting:"Buscando a otros jugadores…",connected:"¡Ya estás dentro! Invita a alguien a jugar.",error:"Uy, no encontramos la sala. Prueba otra vez o juega con un bot."};
+ const players=onlinePlayers.length?onlinePlayers.map(player=>`<div class="card p-2 mb-2 flex items-center justify-between gap-2"><span><span class="text-green-400">●</span> ${safeText(player.name)}</span><button class="btn2" style="width:auto;margin:0;padding:7px 12px" data-player-id="${safeText(player.id)}" onclick="challengeOnline(this.dataset.playerId)" ${pendingChallenge?"disabled":""}>${pendingChallenge?.target===player.id?"¡Invitación enviada!":"Invitar"}</button></div>`).join(""):'<p class="text-sm text-slate-400">Todavía no hay nadie por aquí. ¡Comparte el enlace e invita a tus amigos!</p>';
+ return `<section class="card p-3 my-3"><h3 class="font-bold text-amber-400">🌐 Duelo en línea · gratis</h3><p class="text-xs text-slate-400 mt-1">Elige a alguien y jueguen juntos. Gratis y sin crear una cuenta.</p>
+ <label class="block text-xs text-slate-400 mt-3" for="onlineName">Tu apodo</label><div class="flex gap-2 mt-1"><input id="onlineName" maxlength="24" autocomplete="nickname" placeholder="¿Cómo te llamamos?" value="${safeText(playerName)}" class="min-w-0 flex-1 p-2 rounded-xl bg-slate-800 border border-slate-600"><button class="btn2" style="width:auto;margin:0;padding:7px 12px" onclick="setPlayerName()">Guardar</button></div>
  <p class="text-xs mt-2 ${lobbyStatus==="connected"?"text-green-300":lobbyStatus==="error"?"text-red-300":"text-slate-400"}" role="status">${labels[lobbyStatus]||labels.offline}</p>
- ${lobbyStatus==="connected"?players:`<button class="btn2" onclick="connectLobby()" ${lobbyStatus==="connecting"?"disabled":""}>${lobbyStatus==="connecting"?"Conectando…":"Conectar a la sala"}</button>`}</section>`
+ ${lobbyStatus==="connected"?players:`<button class="btn2" onclick="connectLobby()" ${lobbyStatus==="connecting"?"disabled":""}>${lobbyStatus==="connecting"?"Buscando…":"Buscar jugadores"}</button>`}</section>`
 }
 function renderArena(){
  if(tab==="arena"&&!onlineMatch)$("app").innerHTML=iconifyHTML(`<div class="screen p-4">${SCR.arena()}</div>`);
@@ -588,12 +588,12 @@ function connectLobby(){
   if(payload?.to!==playerId||!payload.from||!payload.challengeId||onlineMatch)return;
   if(incomingChallenge)return;
   incomingChallenge=payload;
-  modal(`<h2 class="text-lg font-bold text-amber-400">¡Te retaron a un duelo!</h2><p class="text-sm mt-2">${safeText(payload.name||"Un jugador")} quiere jugar una partida rápida de 5 preguntas contigo.</p><p class="text-xs text-slate-400 mt-1">La partida es gratis y no necesitas una cuenta.</p><button class="btn" onclick="answerOnlineChallenge(true)">Aceptar reto</button><button class="btn2" onclick="answerOnlineChallenge(false)">Ahora no</button>`);
+  modal(`<h2 class="text-lg font-bold text-amber-400">¡Te llegó un reto!</h2><p class="text-sm mt-2">${safeText(payload.name||"Alguien")} te invita a responder 5 preguntas. ¿Te animas?</p><p class="text-xs text-slate-400 mt-1">Es gratis y no necesitas una cuenta.</p><button class="btn" onclick="answerOnlineChallenge(true)">¡Vamos!</button><button class="btn2" onclick="answerOnlineChallenge(false)">En otro momento</button>`);
  });
  channel.on("broadcast",{event:"duel-response"},({payload})=>{
   if(payload?.to!==playerId||pendingChallenge?.id!==payload.challengeId)return;
   clearTimeout(challengeTimeout);const challenge=pendingChallenge;pendingChallenge=null;
-  if(!payload.accepted){toast(`${safeText(payload.name||"El jugador")} no pudo aceptar el reto.`);renderArena();return}
+  if(!payload.accepted){toast(`${safeText(payload.name||"Tu rival")} no pudo unirse esta vez.`);renderArena();return}
   startOnlineMatch({id:challenge.id,opponent:{id:challenge.target,name:challenge.name},questions:payload.questions});
  });
  channel.on("broadcast",{event:"duel-answer"},({payload})=>receiveOnlineAnswer(payload));
@@ -608,12 +608,12 @@ function connectLobby(){
    try{
     const result=await channel.track({id:playerId,name:playerName});
     if(result!=="ok")throw new Error(`No se pudo entrar a la sala (${result}).`);
-   }catch(error){console.error("No se pudo publicar la presencia en la sala.",error);lobbyStatus="error";lobbyChannel=null;sb.removeChannel(channel).catch(removeError=>console.error("No se pudo cerrar la sala multijugador.",removeError));renderArena();toast("No pudimos entrar a la sala. Inténtalo otra vez.");}
+   }catch(error){console.error("No se pudo publicar la presencia en la sala.",error);lobbyStatus="error";lobbyChannel=null;sb.removeChannel(channel).catch(removeError=>console.error("No se pudo cerrar la sala multijugador.",removeError));renderArena();toast("Uy, no pudimos entrar. ¡Inténtalo otra vez!");}
   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
    lobbyStatus="error";onlinePlayers=[];lobbyChannel=null;
    sb.removeChannel(channel).catch(error=>console.error("No se pudo cerrar la conexión multijugador.",error));renderArena();
    if(onlineMatch)abortOnlineMatch("Se perdió la conexión con la sala. La partida terminó sin cambios en tu progreso.");
-   if(status!=="CLOSED")toast("Se perdió la conexión con la sala. Puedes volver a conectarte.");
+   if(status!=="CLOSED")toast("Se cortó la conexión. ¡Vuelve a buscar jugadores cuando quieras!");
   }
  });
 }
@@ -624,11 +624,11 @@ function disconnectLobby(){
 }
 function setPlayerName(){
  const input=$("onlineName"),name=input?.value.trim().replace(/\s+/g," ").slice(0,24);
- if(!name){toast("Escribe un nombre para que te reconozcan.");input?.focus();return}
+ if(!name){toast("Escribe tu apodo para que sepan quién eres.");input?.focus();return}
  playerName=name;
  try{localStorage.setItem(PLAYER_NAME_KEY,name)}catch(error){console.error("No se pudo guardar el nombre del jugador.",error)}
  if(lobbyChannel&&lobbyStatus==="connected")lobbyChannel.track({id:playerId,name:playerName}).then(result=>{if(result!=="ok")throw new Error(`No se pudo actualizar el nombre (${result}).`)}).catch(error=>{console.error("No se pudo actualizar el nombre en la sala.",error);toast("No pudimos actualizar tu nombre en la sala.")});
- renderArena();toast("Nombre actualizado.");
+ renderArena();toast("¡Listo! Ya tienes tu apodo.");
 }
 async function sendLobbyEvent(event,payload){
  if(!lobbyChannel||lobbyStatus!=="connected")throw new Error("No hay conexión con la sala multijugador.");
@@ -639,10 +639,10 @@ function challengeOnline(target){
  const player=onlinePlayers.find(item=>item.id===target);
  if(!player||pendingChallenge||onlineMatch)return;
  const challenge={id:crypto.randomUUID?.()||`${Date.now()}-${Math.random()}`,target,name:player.name};
- pendingChallenge=challenge;renderArena();toast(`Enviando reto a ${player.name}…`);
+ pendingChallenge=challenge;renderArena();toast(`Invitando a ${player.name}…`);
  sendLobbyEvent("duel-challenge",{from:playerId,to:target,name:playerName,challengeId:challenge.id}).then(()=>{
-  challengeTimeout=setTimeout(()=>{if(pendingChallenge?.id===challenge.id){pendingChallenge=null;toast("El reto no recibió respuesta. Puedes intentarlo de nuevo.");renderArena()}},20000);
- }).catch(error=>{console.error("No se pudo enviar el reto.",error);pendingChallenge=null;toast("No pudimos enviar el reto. Comprueba tu conexión.");renderArena()});
+  challengeTimeout=setTimeout(()=>{if(pendingChallenge?.id===challenge.id){pendingChallenge=null;toast("No hubo respuesta. ¡Prueba con alguien más!");renderArena()}},20000);
+ }).catch(error=>{console.error("No se pudo enviar el reto.",error);pendingChallenge=null;toast("No pudimos enviar la invitación. Revisa tu conexión e inténtalo otra vez.");renderArena()});
 }
 function answerOnlineChallenge(accepted){
  const challenge=incomingChallenge;if(!challenge)return;
@@ -651,11 +651,11 @@ function answerOnlineChallenge(accepted){
  if(accepted){
   if(onlineMatch||pendingChallenge){
    sendLobbyEvent("duel-response",{...payload,accepted:false}).catch(error=>console.error("No se pudo rechazar un reto ocupado.",error));
-   toast("Termina o cancela tu otro reto antes de aceptar este.");renderArena();return
+   toast("Primero termina o cancela el otro reto.");renderArena();return
   }
   const questions=shuf(Q.map(question=>question.slice())).slice(0,5);
-  sendLobbyEvent("duel-response",{...payload,questions}).then(()=>startOnlineMatch({id:challenge.challengeId,opponent:{id:challenge.from,name:challenge.name||"Rival"},questions})).catch(error=>{console.error("No se pudo aceptar el reto.",error);toast("No pudimos iniciar la partida. Comprueba tu conexión.");renderArena()});
- }else sendLobbyEvent("duel-response",payload).catch(error=>{console.error("No se pudo rechazar el reto.",error);toast("No pudimos responder al reto.")});
+  sendLobbyEvent("duel-response",{...payload,questions}).then(()=>startOnlineMatch({id:challenge.challengeId,opponent:{id:challenge.from,name:challenge.name||"Rival"},questions})).catch(error=>{console.error("No se pudo aceptar el reto.",error);toast("Uy, no pudimos empezar. Revisa tu conexión e inténtalo otra vez.");renderArena()});
+ }else sendLobbyEvent("duel-response",payload).catch(error=>{console.error("No se pudo rechazar el reto.",error);toast("No pudimos enviar tu respuesta. Inténtalo otra vez.")});
 }
 function startOnlineMatch(match){
  const questions=match?.questions;
@@ -670,7 +670,7 @@ function renderOnlineQuestion(){
  if(game.round>=game.questions.length){finishMyOnlineMatch();return}
  game.answered=false;let seconds=15;
  const question=game.questions[game.round],options=shuf([2,3,4,5]);
- view(`<div class="flex justify-between text-sm"><span>Duelo en línea · Pregunta ${game.round+1}/5</span><span id="onlineScore" class="text-amber-400">Tú ${game.mine} · ${safeText(game.opponent.name)} ${game.theirs}</span></div><div class="bar my-2"><i id="onlineTimer" style="width:100%"></i></div><div class="text-xs text-slate-400 mb-2">Responde antes de que termine el tiempo.</div><div class="card p-4 my-3 font-semibold">${safeText(question[1])}</div>${options.map(key=>`<button class="opt" data-online-answer="${key}">${safeText(question[key])}</button>`).join("")}<button class="btn2" onclick="confirmLeaveOnlineMatch()">Salir de la partida</button>`);
+ view(`<div class="flex justify-between text-sm"><span>¡Duelo! · Pregunta ${game.round+1} de 5</span><span id="onlineScore" class="text-amber-400">Tú ${game.mine} · ${safeText(game.opponent.name)} ${game.theirs}</span></div><div class="bar my-2"><i id="onlineTimer" style="width:100%"></i></div><div class="text-xs text-slate-400 mb-2">¡Responde antes de que se acabe el tiempo!</div><div class="card p-4 my-3 font-semibold">${safeText(question[1])}</div>${options.map(key=>`<button class="opt" data-online-answer="${key}">${safeText(question[key])}</button>`).join("")}<button class="btn2" onclick="confirmLeaveOnlineMatch()">Salir del duelo</button>`);
  document.querySelectorAll("[data-online-answer]").forEach(button=>button.onclick=()=>submitOnlineAnswer(Number(button.dataset.onlineAnswer)));
  tm=setInterval(()=>{
   if(!onlineMatch||onlineMatch!==game||game.answered)return;
@@ -704,8 +704,8 @@ function finishMyOnlineMatch(){
  sendLobbyEvent("duel-finished",{from:playerId,to:game.opponent.id,matchId:game.id}).catch(error=>{console.error("No se pudo confirmar el final del duelo.",error);abortOnlineMatch("No pudimos confirmar el resultado. No se modificó tu progreso.")});
  if(game.theirsDone)completeOnlineMatch();
  else{
-  view(`<div class="text-center py-12"><div class="text-5xl">⏳</div><h2 class="text-lg font-bold mt-3">Esperando a tu rival</h2><p class="text-sm text-slate-400 mt-2">Tus respuestas: ${game.mine}. ${safeText(game.opponent.name)} está terminando la partida.</p><button class="btn2" onclick="confirmLeaveOnlineMatch()">Salir de la partida</button></div>`);
-  matchTimeout=setTimeout(()=>{if(onlineMatch===game&&!game.theirsDone)abortOnlineMatch("Tu rival no terminó la partida a tiempo. No se modificó tu progreso.")},30000);
+  view(`<div class="text-center py-12"><div class="text-5xl">⏳</div><h2 class="text-lg font-bold mt-3">¡Ya terminaste!</h2><p class="text-sm text-slate-400 mt-2">Llevas ${game.mine} respuestas correctas. Esperamos a que ${safeText(game.opponent.name)} termine.</p><button class="btn2" onclick="confirmLeaveOnlineMatch()">Salir del duelo</button></div>`);
+  matchTimeout=setTimeout(()=>{if(onlineMatch===game&&!game.theirsDone)abortOnlineMatch("Tu rival no alcanzó a terminar. Esta vez no guardamos puntos.")},30000);
  }
 }
 function receiveOnlineFinished(payload){
@@ -719,7 +719,7 @@ function completeOnlineMatch(){
  const result=game.mine>game.theirs?"¡Ganaste!":game.mine===game.theirs?"¡Empate!":"¡Buen intento!";
  const xp=game.mine>game.theirs?25:game.mine===game.theirs?10:5,coins=game.mine>game.theirs?12:game.mine===game.theirs?5:2,points=game.mine>game.theirs?25:game.mine===game.theirs?10:5;
  gain(xp,coins);arenaPts(points);
- modal(`<div class="text-center"><div class="text-5xl pop">${game.mine>game.theirs?"🏆":game.mine===game.theirs?"🤝":"⚖️"}</div><h2 class="text-xl font-bold mt-2">${result}</h2><p class="mt-1">${game.mine} – ${game.theirs} contra ${safeText(game.opponent.name)}</p><p class="text-amber-400 mt-2">+${xp} puntos · +${coins*(S.prem?2:1)} monedas · +${points} puntos de liga</p><button class="btn" onclick="closeModal();go('arena')">Volver a los desafíos</button></div>`);
+ modal(`<div class="text-center"><div class="text-5xl pop">${game.mine>game.theirs?"🏆":game.mine===game.theirs?"🤝":"⚖️"}</div><h2 class="text-xl font-bold mt-2">${result}</h2><p class="mt-1">${game.mine} – ${game.theirs} contra ${safeText(game.opponent.name)}</p><p class="text-amber-400 mt-2">+${xp} puntos · +${coins*(S.prem?2:1)} monedas · +${points} puntos de liga</p><button class="btn" onclick="closeModal();go('arena')">¡Otra partida!</button></div>`);
 }
 function abortOnlineMatch(message){
  if(!onlineMatch)return;
@@ -728,21 +728,21 @@ function abortOnlineMatch(message){
 }
 function confirmLeaveOnlineMatch(){
  if(!onlineMatch)return;
- modal(`<h2 class="text-lg font-bold text-amber-400">¿Salir de la partida?</h2><p class="text-sm text-slate-300 mt-2">Se cancelará el duelo y no se guardarán puntos.</p><button class="btn" onclick="leaveOnlineMatch()">Salir y cancelar</button><button class="btn2" onclick="closeModal()">Seguir jugando</button>`);
+ modal(`<h2 class="text-lg font-bold text-amber-400">¿Dejamos el duelo?</h2><p class="text-sm text-slate-300 mt-2">Si sales ahora, la partida se cancela y no ganas puntos.</p><button class="btn" onclick="leaveOnlineMatch()">Sí, salir</button><button class="btn2" onclick="closeModal()">No, sigo jugando</button>`);
 }
 async function leaveOnlineMatch(){
  const game=onlineMatch;if(!game)return;
  try{await sendLobbyEvent("duel-left",{from:playerId,to:game.opponent.id,matchId:game.id})}
  catch(error){console.error("No se pudo avisar al rival que abandonaste.",error)}
- abortOnlineMatch("Saliste del duelo. No se modificó tu progreso.");closeModal();go("arena");
+ abortOnlineMatch("¡Listo! Saliste del duelo. Cuando quieras, jugamos otra vez.");closeModal();go("arena");
 }
 
 /* =====================================================
    ARENA: Duelo de práctica (2⚡), Juicio (2⚡) y Caso del Día
    ===================================================== */
-function duel(){if(!spend(2))return;view(`<div class="text-center py-16"><div class="text-6xl idle">🔎</div><p class="mt-3">Preparando partida contra LexBot…</p></div>`);
+function duel(){if(!spend(2))return;view(`<div class="text-center py-16"><div class="text-6xl idle">🔎</div><p class="mt-3">¡Lexito está preparando la ronda!</p></div>`);
  setTimeout(()=>quiz(shuf(Q.map((q,i)=>i)).slice(0,3),{title:"Duelo con "+pick(["LexBot","Dra. Camila","Fiscal Mendoza"]),per:10,bot:1,done:r=>{const w=r.right>r.bot;if(w){gain(20,10);arenaPts(20);notify("win")}else{gain(5,0);arenaPts(5);notify("fail")}
-  modal(`<div class="text-center"><div class="text-6xl ${w?"pop":"shake"}">${w?"🥇":r.right===r.bot?"🤝":"😵"}</div><h2 class="text-xl font-bold mt-2">${w?"¡Ganaste el duelo!":r.right===r.bot?"¡Empate!":"Esta vez ganó tu rival"}</h2><p>Tú ${r.right} – Rival ${r.bot}</p><p class="text-amber-400">${w?"+10 monedas · +20 puntos de liga":"+5 puntos de liga"}</p><button class="btn" onclick="closeModal();go('arena')">Volver a los desafíos</button></div>`)}}),2000)}
+  modal(`<div class="text-center"><div class="text-6xl ${w?"pop":"shake"}">${w?"🥇":r.right===r.bot?"🤝":"😵"}</div><h2 class="text-xl font-bold mt-2">${w?"¡Le ganaste a Lexito!":r.right===r.bot?"¡Empate!":"¡Lexito ganó esta vez!"}</h2><p>Tú ${r.right} – Lexito ${r.bot}</p><p class="text-amber-400">${w?"¡Ganaste 10 monedas y 20 puntos de liga!":"¡Ganaste 5 puntos de liga por jugar!"}</p><button class="btn" onclick="closeModal();go('arena')">¡Otra partida!</button></div>`)}}),2000)}
 /* El PRIMER argumento de cada lista (D=Defensor, F=Fiscal) es el correcto; se mezclan al mostrar */
 const CASOS=[
  {t:"Marta es acusada de lesiones graves. Ella sostiene que golpeó a Juan porque este la atacó con un cuchillo.",
@@ -754,7 +754,7 @@ const CASOS=[
  {t:"Una entidad pública sancionó a un funcionario sin darle oportunidad de defenderse.",
   D:["Interponer recurso de revocatoria y alegar vulneración del debido proceso","Ir directo al Tribunal Constitucional sin agotar recursos","Ignorar la resolución"],
   F:["Sostener que se cumplió el procedimiento de la Ley 2341 y el acto está motivado","Decir que la Administración no necesita motivar","Argumentar que el funcionario no tiene derechos"]}];
-function juicio(){if(!spend(2))return;const c=pick(CASOS);view(`<h2 class="text-xl font-bold text-amber-400">🏛️ Juicio</h2><div class="card p-3 my-3 text-sm">${hl(c.t)}</div><p class="mb-1">¿De qué lado estás?</p><div class="grid grid-cols-2 gap-2"><button class="btn" id="rF">👨‍⚖️ Fiscal</button><button class="btn" id="rD">🛡️ Defensor</button></div>`);
+function juicio(){if(!spend(2))return;const c=pick(CASOS);view(`<h2 class="text-xl font-bold text-amber-400">🏛️ Juicio virtual</h2><div class="card p-3 my-3 text-sm">${hl(c.t)}</div><p class="mb-1">¿A quién ayudas?</p><div class="grid grid-cols-2 gap-2"><button class="btn" id="rF">👨‍⚖️ A la Fiscalía</button><button class="btn" id="rD">🛡️ A la Defensa</button></div>`);
  $("rF").onclick=()=>arg(c,"F",0);$("rD").onclick=()=>arg(c,"D",0)}
 function casoDia(){if(S.cd===today())return toast("Ya jugaste el Caso del Día. ¡Vuelve mañana!");arg(CASOS[Math.floor(Date.now()/864e5)%CASOS.length],"D",1)}
 /* d=1 → Caso del Día: sin energía, una sola oportunidad, premio extra (+25 🪙 +1 💎) */
@@ -768,12 +768,12 @@ function arg(c,r,d){const A=c[r];view(`<h2 class="font-bold text-amber-400">${d?
    Búho VIP, LexCoins x2, borde dorado en el ranking. Se guarda en S.prem.
    ===================================================== */
 function paywall(msg){modal(`<div class="vipbox"><div class="text-center"><div class="text-5xl">🎓</div><h2 class="text-2xl font-extrabold text-amber-400">Pase de Grado</h2>${msg?`<p class="text-sm text-red-300">${msg}</p>`:""}</div>
- <ul class="my-3 space-y-2 font-semibold"><li>⚡ <b>Energía sin límite</b>: juega todo lo que quieras</li><li>📊 <b>Temas para repasar</b>: mira qué te cuesta más</li><li>🎩 <b>Búho VIP</b> con monóculo y traje</li><li>🪙 <b>El doble de monedas</b> en tus premios</li><li>👑 <b>Marco especial</b> en la tabla de posiciones</li><li>🎓 <b>Reto de palabras</b> y más detalles de tu avance</li></ul>
+<p class="text-sm text-slate-300 mt-2">¡Más formas de jugar y aprender!</p><ul class="my-3 space-y-2 font-semibold"><li>⚡ <b>Juega sin parar</b>: energía ilimitada</li><li>📊 <b>Consejos de Lexito</b>: descubre qué te conviene practicar</li><li>🎩 <b>Búho VIP</b> con monóculo y traje</li><li>🪙 <b>Gana el doble</b> de monedas</li><li>👑 <b>Un marco especial</b> en el ranking</li><li>🎓 <b>Más retos de palabras</b> y detalles de tu avance</li></ul>
  <p class="text-center text-3xl font-extrabold">Bs. 35 <span class="text-sm font-normal">/ mes</span></p>
- <button class="btn" onclick="pay()">Activar Pase de Grado</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
+ <button class="btn" onclick="pay()">Probar el Pase</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
 function pay(){let r="";const sq=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
  for(let x=0;x<25;x++)for(let y=0;y<25;y++){const f=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);if(!f&&Math.random()<.5)r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
- modal(`<div class="text-center"><h2 class="font-bold text-amber-400">Prueba del Pase · Bs. 35</h2><div class="bg-white p-3 rounded-xl inline-block my-3"><svg viewBox="0 0 25 25" width="200" height="200" shape-rendering="crispEdges" fill="#000">${r}${sq(0,0)}${sq(18,0)}${sq(0,18)}</svg></div><p class="text-xs text-slate-400">Este código es solo de muestra. No pagarás nada.</p><button class="btn" onclick="S.prem=true;S.pet='vip';save();header();closeModal();toast('🎓 ¡Ya puedes probar el Pase!');go(tab)">Probar el Pase gratis</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
+ modal(`<div class="text-center"><h2 class="font-bold text-amber-400">¡Prueba el Pase gratis!</h2><div class="bg-white p-3 rounded-xl inline-block my-3"><svg viewBox="0 0 25 25" width="200" height="200" shape-rendering="crispEdges" fill="#000">${r}${sq(0,0)}${sq(18,0)}${sq(0,18)}</svg></div><p class="text-xs text-slate-400">Esto es solo una demostración: no tienes que pagar.</p><button class="btn" onclick="S.prem=true;S.pet='vip';save();header();closeModal();toast('🎓 ¡Ya puedes probar el Pase!');go(tab)">¡Quiero probarlo!</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
 
 /* =====================================================
    CURSO CERO · BASE DE CONCEPTOS BÁSICOS (34 términos de derecho boliviano)
@@ -839,7 +839,7 @@ const terms=t=>[...t.matchAll(RX)].map(m=>KM[m[0].toLowerCase()]);
 const seen=i=>{if(!S.gv.includes(i)){S.gv.push(i);save()}};
 const mastered=i=>{if(!S.gd.includes(i))S.gd.push(i);S.gw=S.gw.filter(x=>x!==i);save()};
 const weak=i=>{if(!S.gw.includes(i))S.gw.push(i);S.gd=S.gd.filter(x=>x!==i);save()};
-function tip(i){seen(i);const t=GL[i];$("tip").innerHTML=iconifyHTML(`<div class="flex justify-between"><b class="text-amber-400">${t[0]}</b><button aria-label="Cerrar" onclick="$('tip').style.display='none'">${uiIcon("x",16)}</button></div><p class="text-sm mt-1">🦉 ${t[3]}</p><p class="text-xs text-slate-300 mt-1">Por ejemplo: ${t[4]}</p><button class="btn2" onclick="lex(${i},'lx2')">Que Lexito te lo explique</button><div id="lx2" class="text-sm mt-1"></div>`);$("tip").style.display="block"}
+function tip(i){seen(i);const t=GL[i];$("tip").innerHTML=iconifyHTML(`<div class="flex justify-between"><b class="text-amber-400">${t[0]}</b><button aria-label="Cerrar" onclick="$('tip').style.display='none'">${uiIcon("x",16)}</button></div><p class="text-sm mt-1">🦉 ${t[3]}</p><p class="text-xs text-slate-300 mt-1">Por ejemplo: ${t[4]}</p><button class="btn2" onclick="lex(${i},'lx2')">¿Quieres que Lexito te lo explique?</button><div id="lx2" class="text-sm mt-1"></div>`);$("tip").style.display="block"}
 /* "Explícame con Lexito": versión coloquial boliviana */
 function lex(i,id){$(id).innerHTML=iconifyHTML(`<div class="card p-2 mt-2">🦉 ${LX[i]}</div>`);$(id).scrollIntoView({block:"nearest",behavior:"smooth"})}
 
@@ -847,14 +847,14 @@ function lex(i,id){$(id).innerHTML=iconifyHTML(`<div class="card p-2 mt-2">🦉 
    GLOSARIO (gratis, sin energía): buscador en tiempo real + filtros por materia
    ===================================================== */
 let gq="",gc="";
-function glos(){gq="";gc="";view(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-amber-400">📖 Glosario</h2><button aria-label="Cerrar" onclick="go('study')">${uiIcon("x",16)}</button></div><p class="text-xs text-slate-400">Busca una palabra y aprende qué significa · Ya aprendiste ${S.gd.length}/${GL.length}</p>
- <div class="search-field my-2">${uiIcon("search",17)}<input id="gs" placeholder="¿Qué palabra buscas?" oninput="gq=this.value;gl()" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600" style="color:#e2e8f0"></div><div id="gch" class="flex gap-2 flex-wrap mb-2"></div><div id="gls"></div>`);gl()}
+function glos(){gq="";gc="";view(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-amber-400">📖 Palabras del Derecho</h2><button aria-label="Cerrar" onclick="go('study')">${uiIcon("x",16)}</button></div><p class="text-xs text-slate-400">Busca una palabra y aprende a tu ritmo · Ya dominas ${S.gd.length} de ${GL.length}</p>
+ <div class="search-field my-2">${uiIcon("search",17)}<input id="gs" placeholder="Escribe una palabra…" oninput="gq=this.value;gl()" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600" style="color:#e2e8f0"></div><div id="gch" class="flex gap-2 flex-wrap mb-2"></div><div id="gls"></div>`);gl()}
 function gl(){$("gch").innerHTML=iconifyHTML(["",...Object.keys(MAT)].map(m=>`<button class="text-xs px-3 py-1 rounded-full border ${gc===m?"bg-amber-400 text-slate-900 border-amber-400":"border-slate-600"}" onclick="gc='${m}';gl()">${m?MAT[m]+" "+m:"Todas"}</button>`).join(""));
  const L=GL.map((t,i)=>[t,i]).filter(([t])=>(!gc||t[1]===gc)&&nz(t[0]).includes(nz(gq)));
- $("gls").innerHTML=iconifyHTML(L.length?L.map(([t,i])=>`<button class="card p-3 mb-2 w-full text-left flex justify-between" onclick="gdet(${i})"><span><b>${t[0]}</b><br><span class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</span></span><span>${S.gd.includes(i)?"✅":S.gv.includes(i)?"👀":""}</span></button>`).join(""):'<p class="text-slate-400 text-sm">No encontré esa palabra. Prueba con otra.</p>')}
+ $("gls").innerHTML=iconifyHTML(L.length?L.map(([t,i])=>`<button class="card p-3 mb-2 w-full text-left flex justify-between" onclick="gdet(${i})"><span><b>${t[0]}</b><br><span class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</span></span><span>${S.gd.includes(i)?"✅":S.gv.includes(i)?"👀":""}</span></button>`).join(""):'<p class="text-slate-400 text-sm">No encontramos esa palabra. Prueba con otra.</p>')}
 function gdet(i){seen(i);const t=GL[i];modal(`<h2 class="text-lg font-bold text-amber-400">${t[0]}</h2><p class="text-xs text-slate-400 mb-2">${MAT[t[1]]} ${t[1]}</p>
- <h4 class="font-bold text-sm">📘 ¿Qué significa?</h4><p class="text-sm mb-2">${t[2]}</p><h4 class="font-bold text-sm">🦉 En palabras simples</h4><p class="text-sm mb-2">${t[3]}</p><h4 class="font-bold text-sm">🇧🇴 Un ejemplo</h4><p class="text-sm">${t[4]}</p>
- <button class="btn2" onclick="lex(${i},'lx')">Que Lexito te lo explique</button><div id="lx" class="text-sm"></div><button class="btn" onclick="closeModal()">Listo</button>`);if($("gls"))gl()}
+ <h4 class="font-bold text-sm">🦉 En pocas palabras</h4><p class="text-sm mb-2">${t[3]}</p><h4 class="font-bold text-sm">🇧🇴 Mira este ejemplo</h4><p class="text-sm mb-2">${t[4]}</p><details class="card p-2 mb-2"><summary class="font-bold text-sm cursor-pointer">Ver la definición jurídica</summary><p class="text-sm mt-2">${t[2]}</p></details>
+ <button class="btn2" onclick="lex(${i},'lx')">¿Quieres que Lexito te lo explique?</button><div id="lx" class="text-sm"></div><button class="btn" onclick="closeModal()">¡Entendido!</button>`);if($("gls"))gl()}
 
 /* =====================================================
    MÓDULO FUNDAMENTOS / MAZO CERO (para principiantes)
@@ -865,19 +865,19 @@ function gdet(i){seen(i);const t=GL[i];modal(`<h2 class="text-lg font-bold text-
 let td=[];
 function tcards(){const a=[...GL.keys()];td=[...shuf(a.filter(i=>S.gw.includes(i))),...shuf(a.filter(i=>!S.gw.includes(i)&&!S.gd.includes(i))),...shuf(a.filter(i=>S.gd.includes(i)))].slice(0,10);
  if(S.gw.length)toast("🦉 Empezamos por las palabras que quieres practicar.");tshow()}
-function tshow(){if(!td.length)return view(`<div class="text-center card p-6"><div class="text-6xl pop">🌱</div><h2 class="font-bold text-lg mt-2">¡Terminaste el repaso!</h2><button class="btn" onclick="tcards()">Otra ronda</button><button class="btn2" onclick="go('study')">Volver</button></div>`);
- const i=td[0],t=GL[i];seen(i);view(`<div class="text-sm text-slate-400 mb-2">🌱 Repaso rápido · Quedan ${td.length} ${S.gw.includes(i)?"· vamos a practicar esta":""}</div><div class="card3d" style="height:300px" onclick="$('fi').classList.toggle('f')"><div class="inner" id="fi"><div class="face"><div><div class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</div><div class="text-xl">${t[0]}</div></div></div><div class="face back" style="overflow:auto;font-size:13px;font-weight:400"><div><p><b>${t[2]}</b></p><p class="mt-2">Por ejemplo: ${t[4]}</p></div></div></div></div>
- <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Ver respuesta</button><button class="btn2" onclick="lex(${i},'lx3')">Que Lexito te lo explique</button><div id="lx3" class="text-sm"></div>
- <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="tr(0)">😓 Me cuesta</button><button class="btn" onclick="tr(1)">😎 ¡Lo sabía! +10 puntos</button></div><button class="btn2" onclick="go('study')">Salir</button>`)}
+function tshow(){if(!td.length)return view(`<div class="text-center card p-6"><div class="text-6xl pop">🌱</div><h2 class="font-bold text-lg mt-2">¡Terminaste esta ronda!</h2><p class="text-sm text-slate-400 mt-1">Cada palabra nueva ya es un logro.</p><button class="btn" onclick="tcards()">¡Otra ronda!</button><button class="btn2" onclick="go('study')">Elegir otra actividad</button></div>`);
+ const i=td[0],t=GL[i];seen(i);view(`<div class="text-sm text-slate-400 mb-2">🌱 Te quedan ${td.length} palabras por practicar${S.gw.includes(i)?" · ¡Vamos con calma!":""}</div><div class="card3d" style="height:300px" onclick="$('fi').classList.toggle('f')"><div class="inner" id="fi"><div class="face"><div><div class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</div><div class="text-xl">${t[0]}</div></div></div><div class="face back" style="overflow:auto;font-size:13px;font-weight:400"><div><p><b>${t[3]}</b></p><p class="mt-2">Por ejemplo: ${t[4]}</p></div></div></div></div>
+ <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Mostrar respuesta</button><button class="btn2" onclick="lex(${i},'lx3')">¿Lexito me lo explica?</button><div id="lx3" class="text-sm"></div>
+ <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="tr(0)">😓 La quiero practicar</button><button class="btn" onclick="tr(1)">😎 ¡Ya me la sé! +10 puntos</button></div><button class="btn2" onclick="go('study')">Terminar por ahora</button>`)}
 function tr(ok){const i=td.shift();if(ok){mastered(i);gain(10,2)}else{weak(i);td.push(i)}tshow()}
 function match(){if(!spend(1))return;
  const all=[...GL.keys()],w=shuf(all.filter(i=>S.gw.includes(i))).slice(0,2),ids=[...w,...shuf(all.filter(i=>!w.includes(i))).slice(0,4-w.length)];
  let sel=null,left=45,done=0;const bad=new Set(),ok=new Set();
- view(`<div class="flex justify-between text-sm"><b>🧩 Une cada palabra con su significado</b><b id="mt" class="text-amber-400"></b></div><div class="bar my-2"><i id="mb"></i></div><p class="text-xs text-slate-400 mb-2">Toca primero una palabra y luego lo que significa.</p>
+ view(`<div class="flex justify-between text-sm"><b>🧩 ¡Une las palabras con su significado!</b><b id="mt" class="text-amber-400"></b></div><div class="bar my-2"><i id="mb"></i></div><p class="text-xs text-slate-400 mb-2">Toca una palabra y luego su significado. ¡Tienes 45 segundos!</p>
  <div class="grid grid-cols-2 gap-2"><div>${shuf(ids).map(i=>`<button class="opt" data-t="${i}">${GL[i][0]}</button>`).join("")}</div><div>${shuf(ids).map(i=>`<button class="opt" style="font-size:12px" data-d="${i}">${GL[i][2]}</button>`).join("")}</div></div>`);
  const upd=()=>{$("mt").textContent=left+"s";$("mb").style.width=left/45*100+"%"};upd();
  const fin=win=>{clearInterval(tm);if(win){gain(15,5);ids.forEach(i=>bad.has(i)||mastered(i))}else ids.forEach(i=>ok.has(i)||weak(i));
-  modal(`<div class="text-center"><div class="text-6xl ${win?"pop":"shake"}">${win?"🧩":"⏰"}</div><h2 class="text-xl font-bold mt-2">${win?"¡Todo encaja!":"Se acabó el tiempo"}</h2><p class="text-amber-400">${win?"+15 puntos · +"+5*(S.prem?2:1)+" monedas":"Las palabras que quedaron sueltas aparecerán para practicar de nuevo."}</p><button class="btn" onclick="closeModal();go('study')">Continuar</button></div>`)};
+  modal(`<div class="text-center"><div class="text-6xl ${win?"pop":"shake"}">${win?"🧩":"⏰"}</div><h2 class="text-xl font-bold mt-2">${win?"¡Todo encaja!":"¡Se nos acabó el tiempo!"}</h2><p class="text-amber-400">${win?"¡Ganaste 15 puntos y "+5*(S.prem?2:1)+" monedas!":"No pasa nada. ¡Las palabras que faltaron te esperan para otra ronda!"}</p><button class="btn" onclick="closeModal();go('study')">¡A seguir aprendiendo!</button></div>`)};
  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll("[data-t]").forEach(x=>x.style.outline="");sel=+b.dataset.t;b.style.outline="2px solid #fbbf24"});
  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(sel===null||b.disabled)return;const d=+b.dataset.d,tb=document.querySelector(`[data-t="${sel}"]`);tb.style.outline="";
   if(d===sel){[tb,b].forEach(x=>{x.classList.add("ok");x.disabled=true});ok.add(d);done++;sel=null;if(done===4)fin(1)}
@@ -890,8 +890,8 @@ function examC(){if(!S.prem)return paywall("El reto de palabras viene con el Pas
   modal(`<div class="text-center"><div class="text-5xl pop">${g?"🎓":"📘"}</div><h2 class="text-xl font-bold mt-2">${r.right} de ${r.n} respuestas correctas</h2><p class="text-amber-400">+${r.right*8} puntos</p><button class="btn" onclick="closeModal();go('study')">Continuar</button></div>`)}})}
 /* Dominio de conceptos por materia (gratis en el Perfil) y estadísticas detalladas (Premium) */
 function domBars(){return Object.keys(MAT).map(m=>{const L=GL.map((t,i)=>[t,i]).filter(([t])=>t[1]===m),d=L.filter(([t,i])=>S.gd.includes(i)).length,p=Math.round(d/L.length*100);return `<div class="mt-2 flex justify-between text-sm"><span>${MAT[m]} ${m}</span><span>${p}% (${d}/${L.length})</span></div><div class="bar"><i style="width:${p}%"></i></div>`}).join("")}
-const dom=()=>`<div class="card p-3 mt-3"><h3 class="font-bold text-amber-400">🌱 Lo que ya sabes</h3>${domBars()}<p class="text-xs text-slate-400 mt-2">Has visto ${S.gv.length} de ${GL.length} palabras.</p><button class="btn2" onclick="glos()">📖 Abrir glosario</button></div>`;
-const termStats=()=>`<h4 class="font-bold mt-3">🔎 Palabras para repasar</h4><p class="text-xs mt-1"><b>Te conviene practicar:</b> ${S.gw.length?S.gw.map(i=>GL[i][0]).join(", "):"¡ninguna por ahora! 🎉"}</p><p class="text-xs mt-1">Palabras que ya viste: ${Object.keys(MAT).map(m=>m+" "+S.gv.filter(i=>GL[i][1]===m).length).join(" · ")}</p>`;
+const dom=()=>`<div class="card p-3 mt-3"><h3 class="font-bold text-amber-400">🌱 ¡Mira cuánto sabes!</h3>${domBars()}<p class="text-xs text-slate-400 mt-2">Ya conoces ${S.gv.length} de ${GL.length} palabras.</p><button class="btn2" onclick="glos()">📖 Aprender más palabras</button></div>`;
+const termStats=()=>`<h4 class="font-bold mt-3">🔎 Palabras para practicar</h4><p class="text-xs mt-1"><b>Vamos con calma:</b> ${S.gw.length?S.gw.map(i=>GL[i][0]).join(", "):"¡No hay ninguna pendiente! 🎉"}</p><p class="text-xs mt-1">Palabras que ya conoces: ${Object.keys(MAT).map(m=>m+" "+S.gv.filter(i=>GL[i][1]===m).length).join(" · ")}</p>`;
 
 function authPanel(){
  if(!sb){modal(`<h2 class="text-lg font-bold text-amber-400">Tu cuenta</h2><p class="text-sm text-slate-300 mt-2">No pudimos abrir tu cuenta ahora. Revisa tu conexión e inténtalo de nuevo.</p><button class="btn" onclick="closeModal()">Listo</button>`);return}
