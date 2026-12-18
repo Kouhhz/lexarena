@@ -826,7 +826,7 @@ async function accountApiRequest(action,payload={}){
  let response;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  try{
   response=await fetch(`${SUPABASE_URL}/functions/v1/lexarena-api`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({action,...payload}),signal:controller.signal});
- }catch(error){console.error("No se pudo contactar el servicio de cuentas.",error);throw new Error(error?.name==="AbortError"?"El servidor tardó demasiado. Inténtalo otra vez.":"No pudimos conectar ahora. Revisa tu conexión e inténtalo otra vez.")}
+ }catch(error){console.error("No se pudo contactar el servicio de cuentas.",error);throw new Error(error?.name==="AbortError"?"El servidor tardó demasiado. Inténtalo otra vez.":location.protocol==="file:"?"Abre LexArena desde GitHub Pages o un servidor local autorizado; abrir el archivo directamente puede bloquear el registro.":"No pudimos conectar ahora. Revisa tu conexión e inténtalo otra vez.")}
  finally{clearTimeout(timeout)}
  let result;
  try{result=await response.json()}catch(error){console.error("El servicio de cuentas respondió con datos inválidos.",error);throw new Error("El servidor no pudo completar la solicitud. Inténtalo otra vez.")}

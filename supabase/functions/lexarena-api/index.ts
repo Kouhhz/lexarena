@@ -15,10 +15,15 @@ const allowedOrigins = (Deno.env.get("LEXARENA_ALLOWED_ORIGINS") || "https://kou
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+const allowFileOrigin = Deno.env.get("LEXARENA_ALLOW_FILE_ORIGIN") === "true";
+
+function isAllowedOrigin(origin: string): boolean {
+  return allowedOrigins.includes(origin) || (origin === "null" && allowFileOrigin);
+}
 
 function corsHeaders(origin: string): Headers {
   const headers = new Headers();
-  if (origin && allowedOrigins.includes(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     headers.set("access-control-allow-origin", origin);
     headers.set("access-control-allow-headers", "authorization, apikey, content-type");
     headers.set("access-control-allow-methods", "POST, OPTIONS");
@@ -77,7 +82,7 @@ async function clientHash(request: Request): Promise<string> {
 
 Deno.serve(async (request: Request): Promise<Response> => {
   const origin = request.headers.get("origin") || "";
-  if (origin && !allowedOrigins.includes(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return response({ ok: false, message: "Esta página no está autorizada para usar el servicio." }, 403, "");
   }
   if (request.method === "OPTIONS") {

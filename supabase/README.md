@@ -18,3 +18,19 @@ Este acceso no utiliza Supabase Auth. Las contraseñas se reciben por HTTPS en u
    ```
 
 Los usuarios deben tener de 3 a 20 caracteres (letras sin tilde, números o `_`); las contraseñas deben tener al menos 8 caracteres. La base limita los intentos de acceso y la creación repetida de cuentas.
+
+Para probar abriendo `lexarena_v3.html` directamente como archivo local, activa temporalmente el origen opaco `null`:
+
+```sh
+supabase secrets set LEXARENA_ALLOW_FILE_ORIGIN=true
+supabase functions deploy lexarena-api
+```
+
+No dejes esta opción activa en producción. La URL publicada ya usa un origen normal y queda permitida por `LEXARENA_ALLOWED_ORIGINS`.
+
+Después de probar localmente, desactívala y vuelve a publicar la función:
+
+```sh
+supabase secrets set LEXARENA_ALLOW_FILE_ORIGIN=false
+supabase functions deploy lexarena-api
+```
