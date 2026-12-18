@@ -273,7 +273,7 @@ function clearLegacyBrowserData(){
 }
 const legacyDataCleanupFailed=clearLegacyBrowserData();
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-let cloudUser=null,cloudReady=false,cloudTimer=null,cloudSaveNotice=false,catalogStatus="loading",cloudSyncQueue=Promise.resolve();
+let cloudUser=null,authToken=null,cloudReady=false,cloudTimer=null,cloudSaveNotice=false,catalogStatus="loading",cloudSyncQueue=Promise.resolve();
 let QIDS=[],BOTS=[];
 function cloudHeader(){
  const b=$("cloudStatus");if(!b)return;
@@ -288,10 +288,14 @@ function renderAccessGate(){
  const app=$("app"),nav=$("nav");if(!app||!nav)return;
  document.querySelector("header").style.display=cloudUser&&!legacyDataCleanupFailed?"":"none";
  nav.style.display="none";
- const title=legacyDataCleanupFailed?"No pudimos borrar los datos anteriores":!sb?"No pudimos conectar":!cloudUser?"Estamos preparando tu cuenta":catalogStatus==="error"?"No pudimos preparar el juego":"Estamos preparando todo";
- const detail=legacyDataCleanupFailed?"Tu navegador no nos dejó borrar el avance anterior. Cierra otras pestañas de LexArena e inténtalo de nuevo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Queremos que entres con usuario y contraseña, sin correo. Primero debemos preparar un servidor seguro; hasta entonces, el registro y las partidas con cuenta están pausados.":catalogStatus==="error"?"No pudimos conectar con la base de datos o falta contenido para jugar. Revisa tu conexión e inténtalo de nuevo.":"Estamos buscando las preguntas y preparando tu avance. ¡Ya casi!";
- const action=legacyDataCleanupFailed||!sb?`<button class="btn2" onclick="location.reload()">Intentar de nuevo</button>`:!cloudUser?`<button class="btn" disabled>Registro próximamente</button>`:`<button class="btn2" onclick="retryCloudSetup()">Intentar de nuevo</button>`;
+ const title=legacyDataCleanupFailed?"No pudimos borrar los datos anteriores":!sb?"No pudimos conectar":!cloudUser?"¡Vamos a jugar!":catalogStatus==="error"?"No pudimos preparar el juego":"Estamos preparando todo";
+ const detail=legacyDataCleanupFailed?"Tu navegador no nos dejó borrar el avance anterior. Cierra otras pestañas de LexArena e inténtalo de nuevo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Entra o crea tu cuenta con un usuario y una contraseña. No necesitas correo.":catalogStatus==="error"?"No pudimos conectar con el servidor o falta contenido para jugar. Revisa tu conexión e inténtalo de nuevo.":"Estamos buscando las preguntas y preparando tu avance. ¡Ya casi!";
+ const action=legacyDataCleanupFailed||!sb?`<button class="btn2" onclick="location.reload()">Intentar de nuevo</button>`:!cloudUser?`<button class="btn" onclick="authPanel()">Entrar o crear cuenta</button>`:`<button class="btn2" onclick="retryCloudSetup()">Intentar de nuevo</button>`;
  app.innerHTML=iconifyHTML(`<section class="screen p-4 flex flex-col items-center justify-center text-center" style="min-height:60vh"><div class="card p-5 max-w-sm"><div class="text-4xl mb-3">${uiIcon(catalogStatus==="error"?"cloudOff":"cloud",32)}</div><h1 class="text-xl font-bold text-amber-400">${title}</h1><p class="text-sm text-slate-300 mt-2">${detail}</p>${action}</div></section>`);
+}
+async function retryCloudSetup(){
+ if(!authToken||!cloudUser){authPanel();return}
+ catalogStatus="loading";renderAccessGate();await finishAccountSetup();
 }
 const MAT={Civil:"📜",Penal:"🔨",Constitucional:"🏛️",Administrativo:"🗂️"};
 
@@ -530,8 +534,7 @@ let challengeTimeout=null,matchTimeout=null;
 function onlineLobbyCard(){
  const labels={offline:"Entra y mira quién anda por aquí.",connecting:"Buscando a otros jugadores…",connected:"¡Ya estás dentro! Invita a alguien a jugar.",error:"Uy, no encontramos la sala. Prueba otra vez o juega con un bot."};
  const players=onlinePlayers.length?onlinePlayers.map(player=>`<div class="card p-2 mb-2 flex items-center justify-between gap-2"><span><span class="text-green-400">●</span> ${safeText(player.name)}</span><button class="btn2" style="width:auto;margin:0;padding:7px 12px" data-player-id="${safeText(player.id)}" onclick="challengeOnline(this.dataset.playerId)" ${pendingChallenge?"disabled":""}>${pendingChallenge?.target===player.id?"¡Invitación enviada!":"Invitar"}</button></div>`).join(""):'<p class="text-sm text-slate-400">Todavía no hay nadie por aquí. ¡Comparte el enlace e invita a tus amigos!</p>';
- return `<section class="card p-3 my-3"><h3 class="font-bold text-amber-400">🌐 Duelo en línea</h3><p class="text-xs text-slate-400 mt-1">Elige a alguien y jueguen juntos. Gratis y sin crear una cuenta.</p>
- <label class="block text-xs text-slate-400 mt-3" for="onlineName">Tu apodo</label><div class="flex gap-2 mt-1"><input id="onlineName" maxlength="24" autocomplete="nickname" placeholder="¿Cómo te llamamos?" value="${safeText(playerName)}" class="min-w-0 flex-1 p-2 rounded-xl bg-slate-800 border border-slate-600"><button class="btn2" style="width:auto;margin:0;padding:7px 12px" onclick="setPlayerName()">Guardar</button></div>
+ return `<section class="card p-3 my-3"><h3 class="font-bold text-amber-400">🌐 Duelo en línea</h3><p class="text-xs text-slate-400 mt-1">Elige a alguien y jueguen juntos. Tu usuario será tu nombre en la sala.</p><p class="text-sm mt-2">Juegas como <strong class="text-amber-300">${safeText(playerName)}</strong></p>
  <p class="text-xs mt-2 ${lobbyStatus==="connected"?"text-green-300":lobbyStatus==="error"?"text-red-300":"text-slate-400"}" role="status">${labels[lobbyStatus]||labels.offline}</p>
  ${lobbyStatus==="connected"?players:`<button class="btn2" onclick="connectLobby()" ${lobbyStatus==="connecting"?"disabled":""}>${lobbyStatus==="connecting"?"Buscando…":"Buscar jugadores"}</button>`}</section>`
 }
@@ -593,16 +596,6 @@ function disconnectLobby(){
  const channel=lobbyChannel;lobbyChannel=null;onlinePlayers=[];lobbyStatus="offline";
  clearTimeout(challengeTimeout);pendingChallenge=null;incomingChallenge=null;
  if(channel)sb.removeChannel(channel).catch(error=>console.error("No se pudo cerrar la sala multijugador.",error));
-}
-async function setPlayerName(){
- const input=$("onlineName"),name=input?.value.trim().replace(/\s+/g," ").slice(0,24);
- if(!name){toast("Escribe tu apodo para que sepan quién eres.");input?.focus();return}
- if(!cloudUser)return toast("Inicia sesión para guardar tu apodo.");
- const {error}=await sb.from("profiles").upsert({id:cloudUser.id,display_name:name},{onConflict:"id"});
- if(error){console.error("No se pudo guardar el apodo en la cuenta.",error);toast("No pudimos guardar tu apodo. Inténtalo otra vez.");return}
- playerName=name;
- if(lobbyChannel&&lobbyStatus==="connected")lobbyChannel.track({id:playerId,name:playerName}).then(result=>{if(result!=="ok")throw new Error(`No se pudo actualizar el nombre (${result}).`)}).catch(error=>{console.error("No se pudo actualizar el nombre en la sala.",error);toast("No pudimos actualizar tu nombre en la sala.")});
- renderArena();toast("¡Listo! Ya tienes tu apodo.");
 }
 async function sendLobbyEvent(event,payload){
  if(!lobbyChannel||lobbyStatus!=="connected")throw new Error("No hay conexión con la sala multijugador.");
@@ -817,21 +810,99 @@ const dom=()=>`<div class="card p-3 mt-3"><h3 class="font-bold text-amber-400">�
 const termStats=()=>`<h4 class="font-bold mt-3">🔎 Palabras para practicar</h4><p class="text-xs mt-1"><b>Vamos con calma:</b> ${S.gw.length?S.gw.map(i=>GL[i][0]).join(", "):"¡No hay ninguna pendiente! 🎉"}</p><p class="text-xs mt-1">Palabras que ya conoces: ${Object.keys(MAT).map(m=>m+" "+S.gv.filter(i=>GL[i][1]===m).length).join(" · ")}</p>`;
 
 function authPanel(){
- modal(`<h2 class="text-lg font-bold text-amber-400">Estamos preparando tu cuenta</h2><p class="text-sm text-slate-300 mt-2">El acceso con usuario y contraseña necesita un servidor seguro. No usaremos Supabase Auth ni guardaremos contraseñas en esta página.</p><p class="text-xs text-slate-400 mt-2">Cuando el servidor esté listo, podrás crear tu cuenta y guardar tu avance.</p><button class="btn" onclick="closeModal()">Entendido</button>`);
+ if(cloudUser){
+  modal(`<h2 class="text-lg font-bold text-amber-400">¡Hola, ${safeText(cloudUser.username)}!</h2><p class="text-sm text-slate-300 mt-2">Tu avance se guarda en tu cuenta.</p><button class="btn2" onclick="syncCloudNow()">Guardar mi avance ahora</button><button class="btn2" onclick="cloudSignOut()">Salir de mi cuenta</button><button class="btn" onclick="closeModal()">Listo</button>`);
+  return;
+ }
+ modal(`<h2 class="text-xl font-bold text-amber-400">¡Entra o crea tu cuenta!</h2><p class="text-sm text-slate-300 mt-1">Solo necesitas un usuario y una contraseña. No hace falta correo.</p>
+ <label class="block text-xs text-slate-400 mt-3" for="authUsername">Usuario</label><input id="authUsername" maxlength="20" minlength="3" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="3 a 20 caracteres: letras sin tilde, números o _" onkeydown="if(event.key==='Enter')$('authPassword').focus()" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
+ <label class="block text-xs text-slate-400 mt-2" for="authPassword">Contraseña</label><input id="authPassword" type="password" maxlength="72" minlength="8" autocomplete="current-password" placeholder="Al menos 8 caracteres" onkeydown="if(event.key==='Enter')authSubmit('login')" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
+ <p class="text-xs text-slate-400 mt-2">Sin correo todavía no podremos recuperar una contraseña olvidada. Guárdala en un lugar seguro.</p>
+ <p id="authFeedback" class="text-sm text-red-300 mt-2" role="status"></p><button class="btn" onclick="authSubmit('register')">Crear cuenta</button><button class="btn2" onclick="authSubmit('login')">Ya tengo cuenta</button><button class="btn2" onclick="closeModal()">Ahora no</button>`);
+ setTimeout(()=>$("authUsername")?.focus(),50);
+}
+async function accountApiRequest(action,payload={}){
+ if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error("No pudimos conectar con el servidor. Inténtalo más tarde.");
+ let response;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  response=await fetch(`${SUPABASE_URL}/functions/v1/lexarena-api`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({action,...payload}),signal:controller.signal});
+ }catch(error){console.error("No se pudo contactar el servicio de cuentas.",error);throw new Error(error?.name==="AbortError"?"El servidor tardó demasiado. Inténtalo otra vez.":"No pudimos conectar ahora. Revisa tu conexión e inténtalo otra vez.")}
+ finally{clearTimeout(timeout)}
+ let result;
+ try{result=await response.json()}catch(error){console.error("El servicio de cuentas respondió con datos inválidos.",error);throw new Error("El servidor no pudo completar la solicitud. Inténtalo otra vez.")}
+ if(response.status===401&&payload.token)expireAccountSession();
+ if(!result||typeof result!=="object"||Array.isArray(result)||!response.ok||!result.ok){
+  const message=typeof result?.message==="string"?result.message:"";
+  if(response.status===404||message.toLowerCase().includes("function not found"))throw new Error("El acceso todavía se está preparando. Inténtalo un poco más tarde.");
+  throw new Error(message||"No pudimos completar la solicitud. Inténtalo otra vez.");
+ }
+ return result;
+}
+function expireAccountSession(){
+ authToken=null;cloudUser=null;cloudReady=false;cloudSaveNotice=false;S=createDefaultState();playerName="Estudiante";disconnectLobby();catalogStatus="offline";cloudHeader();renderAccessGate();
+}
+function setAuthFeedback(message,success=false){
+ const node=$("authFeedback");
+ if(node){node.textContent=message;node.className=`text-sm mt-2 ${success?"text-green-300":"text-red-300"}`}
+ else toast(message);
+}
+async function authSubmit(mode){
+ const username=$("authUsername")?.value.trim(),password=$("authPassword")?.value;
+ if(!username||!password){setAuthFeedback("Escribe tu usuario y contraseña para continuar.");return}
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){setAuthFeedback("Usa de 3 a 20 caracteres: letras sin tilde, números o guiones bajos.");return}
+ if(password.length<8||new TextEncoder().encode(password).byteLength>72){setAuthFeedback("La contraseña debe tener al menos 8 caracteres.");return}
+ const buttons=$("mbox").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
+ try{
+  setAuthFeedback(mode==="register"?"Creando tu cuenta…":"Buscando tu cuenta…",true);
+  const result=await accountApiRequest(mode,{username,password});
+  if(typeof result.token!=="string"||!result.user?.id||!result.user?.username)throw new Error("No pudimos preparar tu cuenta. Inténtalo otra vez.");
+  authToken=result.token;cloudUser=result.user;playerName=result.user.username;
+  closeModal();await finishAccountSetup();
+ }catch(error){
+  console.error("No se pudo completar el acceso a la cuenta.",error);
+  setAuthFeedback(error instanceof Error?error.message:"No pudimos completar la solicitud. Inténtalo otra vez.");
+ }finally{buttons.forEach(button=>button.disabled=false)}
+}
+async function cloudSignOut(){
+ try{await accountApiRequest("logout",{token:authToken})}
+ catch(error){console.error("No se pudo cerrar la sesión en el servidor.",error);toast("No pudimos cerrar tu cuenta ahora. Inténtalo otra vez.");return}
+ authToken=null;cloudUser=null;cloudReady=false;cloudSaveNotice=false;S=createDefaultState();playerName="Estudiante";disconnectLobby();closeModal();catalogStatus="offline";cloudHeader();renderAccessGate();
+}
+async function finishAccountSetup(){
+ if(!cloudUser||!authToken)return;
+ cloudReady=false;catalogStatus="loading";renderAccessGate();
+ try{
+  await loadCloudCatalogs();
+  const account=await accountApiRequest("load",{token:authToken});
+  if(account.user?.id!==cloudUser.id)throw new Error("No pudimos revisar tu cuenta. Vuelve a entrar.");
+  cloudUser=account.user;playerName=account.user.username;
+  const hasSavedState=account.state&&typeof account.state==="object"&&!Array.isArray(account.state)&&Object.keys(account.state).length>0;
+  S=hasSavedState?normalizeState(account.state):createDefaultState();
+  if(S.fl&&!SHOP.some(item=>item.id===S.fl.id))S.fl=null;
+  S.own=S.own.filter(id=>SHOP.some(item=>item.id===id));
+  S.eq=S.eq.filter(id=>SHOP.some(item=>item.id===id));
+  S.ok=S.ok.filter(index=>Number.isInteger(index)&&index>=0&&index<Q.length);
+  S.er=Object.fromEntries(Object.entries(S.er).filter(([index,count])=>Number.isInteger(Number(index))&&Number(index)>=0&&Number(index)<Q.length&&Number.isFinite(Number(count))));
+  for(const key of ["gv","gd","gw"])S[key]=S[key].filter(index=>Number.isInteger(index)&&index>=0&&index<GL.length);
+  cloudReady=true;weekly();header();go(tab);setTimeout(offer,5000);
+  if(S.last&&S.last!==today())setTimeout(()=>notify("study"),1500);
+  if(!hasSavedState&&!await syncCloudNow())throw new Error("No pudimos guardar tu avance inicial. Inténtalo de nuevo.");
+ }catch(error){
+  cloudReady=false;catalogStatus="error";cloudHeader();console.error("No se pudo preparar la cuenta de LexArena.",error);renderAccessGate();
+ }
 }
 async function syncCloudNow(){
- if(!cloudUser||!cloudReady)return;
+ if(!cloudUser||!authToken||!cloudReady)return;
  clearTimeout(cloudTimer);
  const syncUserId=cloudUser.id,snapshot=JSON.parse(JSON.stringify(S)),button=$("cloudStatus");
  if(button)button.dataset.state="loading";
  try{
   const task=cloudSyncQueue.then(()=>{
-   if(cloudUser?.id!==syncUserId)throw new Error("La sesión cambió antes de completar la sincronización.");
-   return sb.rpc("save_lexarena_state",{p_state:snapshot});
+   if(cloudUser?.id!==syncUserId||!authToken)throw new Error("La sesión cambió antes de completar la sincronización.");
+   return accountApiRequest("save",{token:authToken,state:snapshot});
   });
   cloudSyncQueue=task.then(()=>undefined,()=>undefined);
-  const {error}=await task;
-  if(error)throw error;
+  await task;
   cloudSaveNotice=false;cloudHeader();return true;
  }catch(error){
   console.error("No se pudo sincronizar el progreso con Supabase.",error);
@@ -841,9 +912,11 @@ async function syncCloudNow(){
 }
 async function refreshLeaderboard(){
  if(!sb)return;
- const {data,error}=await sb.from("leaderboard").select("id,display_name,xp,premium,league,current_streak").order("xp",{ascending:false}).limit(100);
- if(error){console.error("No se pudo actualizar la tabla de posiciones.",error);toast("No pudimos cargar la tabla de posiciones. Inténtalo de nuevo en un rato.");return}
- BOTS=(data||[]).map(row=>[row.display_name,row.xp,row.premium,row.league,row.current_streak,row.id]);
+ try{
+  const {leaderboard}=await accountApiRequest("leaderboard");
+  if(!Array.isArray(leaderboard))throw new Error("La tabla de posiciones llegó incompleta.");
+  BOTS=leaderboard.map(row=>[row.display_name,row.xp,row.premium,row.league,row.current_streak,row.id]);
+ }catch(error){console.error("No se pudo actualizar la tabla de posiciones.",error);toast("No pudimos cargar la tabla de posiciones. Inténtalo de nuevo en un rato.");return}
  if(tab==="arena")$("app").innerHTML=iconifyHTML(`<div class="screen p-4">${SCR.arena()}</div>`);
 }
 async function loadCloudCatalogs(){
@@ -852,11 +925,10 @@ async function loadCloudCatalogs(){
   sb.from("questions").select("id,subject,prompt,question_options(option_order,option_text,is_correct)").order("id"),
   sb.from("glossary_terms").select("id,term,subject,formal_definition,simple_definition,bolivian_example,lexito_explanation,glossary_keywords(keyword)").order("id"),
   sb.from("legal_cases").select("id,scenario,case_arguments(role,argument_text,is_correct)").order("id"),
-  sb.from("shop_items").select("id,name,emoji,price,currency,item_type").order("name"),
-  sb.from("leaderboard").select("id,display_name,xp,premium,league,current_streak").order("xp",{ascending:false}).limit(100)
+  sb.from("shop_items").select("id,name,emoji,price,currency,item_type").order("name")
  ]);
  const failed=results.find(result=>result.error);if(failed)throw failed.error;
- const [questions,terms,cases,items,leaders]=results.map(result=>result.data||[]);
+ const [questions,terms,cases,items]=results.map(result=>result.data||[]);
  const mappedQuestions=questions.map(row=>{
   const options=[...(row.question_options||[])].sort((a,b)=>Number(b.is_correct)-Number(a.is_correct)||a.option_order-b.option_order);
   return {id:row.id,q:[row.subject,row.prompt,...options.map(option=>option.option_text)],valid:options.length===4&&options.filter(option=>option.is_correct).length===1};
@@ -875,7 +947,7 @@ async function loadCloudCatalogs(){
  Q.splice(0,Q.length,...mappedQuestions.map(row=>row.q));QIDS.splice(0,QIDS.length,...mappedQuestions.map(row=>row.id));
  GL.splice(0,GL.length,...mappedTerms);LX.splice(0,LX.length,...terms.map(row=>row.lexito_explanation||row.simple_definition));rebuildGlossaryIndex();
  CASOS.splice(0,CASOS.length,...mappedCases);SHOP.splice(0,SHOP.length,...mappedItems);
- BOTS=leaders.map(row=>[row.display_name,row.xp,row.premium,row.league,row.current_streak,row.id]);
+ BOTS=[];
  catalogStatus="connected";cloudHeader();
 }
 
