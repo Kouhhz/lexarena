@@ -816,7 +816,7 @@ function authPanel(){
  }
  modal(`<h2 class="text-xl font-bold text-amber-400">¡Entra o crea tu cuenta!</h2><p class="text-sm text-slate-300 mt-1">Solo necesitas un usuario y una contraseña. No hace falta correo.</p>
  <label class="block text-xs text-slate-400 mt-3" for="authUsername">Usuario</label><input id="authUsername" maxlength="20" minlength="3" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="3 a 20 caracteres" onkeydown="if(event.key==='Enter')$('authPassword').focus()" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
- <label class="block text-xs text-slate-400 mt-2" for="authPassword">Contraseña</label><input id="authPassword" type="password" maxlength="72" minlength="8" autocomplete="current-password" placeholder="Al menos 8 caracteres" onkeydown="if(event.key==='Enter')authSubmit('login')" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
+ <label class="block text-xs text-slate-400 mt-2" for="authPassword">Contraseña</label><input id="authPassword" type="password" maxlength="72" minlength="8" autocomplete="new-password" placeholder="Al menos 8 caracteres" onkeydown="if(event.key==='Enter')authSubmit('register')" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
  <p class="text-xs text-slate-400 mt-2">Sin correo todavía no podremos recuperar una contraseña olvidada. Guárdala en un lugar seguro.</p>
  <p id="authFeedback" class="text-sm text-red-300 mt-2" role="status"></p><button class="btn" onclick="authSubmit('register')">Crear cuenta</button><button class="btn2" onclick="authSubmit('login')">Ya tengo cuenta</button><button class="btn2" onclick="closeModal()">Ahora no</button>`);
  setTimeout(()=>$("authUsername")?.focus(),50);
