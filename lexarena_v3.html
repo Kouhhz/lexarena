@@ -273,7 +273,7 @@ function clearLegacyBrowserData(){
 }
 const legacyDataCleanupFailed=clearLegacyBrowserData();
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-let cloudUser=null,authToken=null,cloudReady=false,cloudTimer=null,cloudSaveNotice=false,catalogStatus="loading",cloudSyncQueue=Promise.resolve();
+let cloudUser=null,authToken=null,cloudReady=false,cloudTimer=null,cloudSaveNotice=false,catalogStatus="loading",catalogErrorMessage="",cloudSyncQueue=Promise.resolve(),authMode="register";
 let QIDS=[],BOTS=[];
 function cloudHeader(){
  const b=$("cloudStatus");if(!b)return;
@@ -289,13 +289,13 @@ function renderAccessGate(){
  document.querySelector("header").style.display=cloudUser&&!legacyDataCleanupFailed?"":"none";
  nav.style.display="none";
  const title=legacyDataCleanupFailed?"No pudimos borrar los datos anteriores":!sb?"No pudimos conectar":!cloudUser?"¡Vamos a jugar!":catalogStatus==="error"?"No pudimos preparar el juego":"Estamos preparando todo";
- const detail=legacyDataCleanupFailed?"Tu navegador no nos dejó borrar el avance anterior. Cierra otras pestañas de LexArena e inténtalo de nuevo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Entra o crea tu cuenta con un usuario y una contraseña. No necesitas correo.":catalogStatus==="error"?"No pudimos conectar con el servidor o falta contenido para jugar. Revisa tu conexión e inténtalo de nuevo.":"Estamos buscando las preguntas y preparando tu avance. ¡Ya casi!";
+ const detail=legacyDataCleanupFailed?"Tu navegador no nos dejó borrar el avance anterior. Cierra otras pestañas de LexArena e inténtalo de nuevo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Entra o crea tu cuenta con un usuario y una contraseña. No necesitas correo.":catalogStatus==="error"?(catalogErrorMessage||"No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."):"Estamos buscando las preguntas y preparando tu avance. ¡Ya casi!";
  const action=legacyDataCleanupFailed||!sb?`<button class="btn2" onclick="location.reload()">Intentar de nuevo</button>`:!cloudUser?`<button class="btn" onclick="authPanel()">Entrar o crear cuenta</button>`:`<button class="btn2" onclick="retryCloudSetup()">Intentar de nuevo</button>`;
  app.innerHTML=iconifyHTML(`<section class="screen p-4 flex flex-col items-center justify-center text-center" style="min-height:60vh"><div class="card p-5 max-w-sm"><div class="text-4xl mb-3">${uiIcon(catalogStatus==="error"?"cloudOff":"cloud",32)}</div><h1 class="text-xl font-bold text-amber-400">${title}</h1><p class="text-sm text-slate-300 mt-2">${detail}</p>${action}</div></section>`);
 }
 async function retryCloudSetup(){
  if(!authToken||!cloudUser){authPanel();return}
- catalogStatus="loading";renderAccessGate();await finishAccountSetup();
+ catalogErrorMessage="";catalogStatus="loading";renderAccessGate();await finishAccountSetup();
 }
 const MAT={Civil:"📜",Penal:"🔨",Constitucional:"🏛️",Administrativo:"🗂️"};
 
@@ -814,12 +814,22 @@ function authPanel(){
   modal(`<h2 class="text-lg font-bold text-amber-400">¡Hola, ${safeText(cloudUser.username)}!</h2><p class="text-sm text-slate-300 mt-2">Tu avance se guarda en tu cuenta.</p><button class="btn2" onclick="syncCloudNow()">Guardar mi avance ahora</button><button class="btn2" onclick="cloudSignOut()">Salir de mi cuenta</button><button class="btn" onclick="closeModal()">Listo</button>`);
   return;
  }
- modal(`<h2 class="text-xl font-bold text-amber-400">¡Entra o crea tu cuenta!</h2><p class="text-sm text-slate-300 mt-1">Solo necesitas un usuario y una contraseña. No hace falta correo.</p>
+ authMode="register";
+ modal(`<h2 id="authTitle" class="text-xl font-bold text-amber-400">¡Crea tu cuenta!</h2><p class="text-sm text-slate-300 mt-1">Solo necesitas un usuario y una contraseña. No hace falta correo.</p>
  <label class="block text-xs text-slate-400 mt-3" for="authUsername">Usuario</label><input id="authUsername" maxlength="20" minlength="3" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="3 a 20 caracteres" onkeydown="if(event.key==='Enter')$('authPassword').focus()" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
- <label class="block text-xs text-slate-400 mt-2" for="authPassword">Contraseña</label><input id="authPassword" type="password" maxlength="72" minlength="8" autocomplete="new-password" placeholder="Al menos 8 caracteres" onkeydown="if(event.key==='Enter')authSubmit('register')" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
+ <label class="block text-xs text-slate-400 mt-2" for="authPassword">Contraseña</label><input id="authPassword" type="password" maxlength="72" minlength="8" autocomplete="new-password" placeholder="Al menos 8 caracteres" onkeydown="if(event.key==='Enter')authSubmit(authMode)" class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 mt-1">
  <p class="text-xs text-slate-400 mt-2">Sin correo todavía no podremos recuperar una contraseña olvidada. Guárdala en un lugar seguro.</p>
- <p id="authFeedback" class="text-sm text-red-300 mt-2" role="status"></p><button class="btn" onclick="authSubmit('register')">Crear cuenta</button><button class="btn2" onclick="authSubmit('login')">Ya tengo cuenta</button><button class="btn2" onclick="closeModal()">Ahora no</button>`);
+ <p id="authFeedback" class="text-sm text-red-300 mt-2" role="status"></p><button id="authSubmitButton" class="btn" onclick="authSubmit(authMode)">Crear cuenta</button><button id="authSwitchButton" class="btn2" onclick="setAuthMode(authMode==='register'?'login':'register')">Ya tengo cuenta</button><button class="btn2" onclick="closeModal()">Ahora no</button>`);
  setTimeout(()=>$("authUsername")?.focus(),50);
+}
+function setAuthMode(mode){
+ authMode=mode==='login'?'login':'register';
+ const login=authMode==='login',title=$("authTitle"),submit=$("authSubmitButton"),toggle=$("authSwitchButton"),password=$("authPassword");
+ if(title)title.textContent=login?"¡Qué bueno verte de nuevo!":"¡Crea tu cuenta!";
+ if(submit)submit.textContent=login?"Entrar":"Crear cuenta";
+ if(toggle)toggle.textContent=login?"Quiero crear una cuenta":"Ya tengo cuenta";
+ if(password)password.autocomplete=login?"current-password":"new-password";
+ setAuthFeedback("");
 }
 let accountClientHash="";
 function getAccountClientHash(){
@@ -861,6 +871,7 @@ async function accountApiRequest(action,payload={}){
  if(response.status===401&&payload.token)expireAccountSession();
  if(!response.ok){
   console.error(`RPC ${rpcName} respondió con error:`,result);
+  if(result?.message==="Invalid API key")throw new Error("La clave pública de Supabase no corresponde a este proyecto. Actualízala en la configuración de LexArena.");
   if(response.status===401||response.status===403||response.status===404)throw new Error("Falta habilitar el acceso RPC de LexArena en Supabase. Aplica la migración indicada en las instrucciones.");
   throw new Error(typeof result?.message==="string"?result.message:"No pudimos completar la solicitud. Inténtalo otra vez.");
  }
@@ -869,7 +880,7 @@ async function accountApiRequest(action,payload={}){
   return {ok:true,leaderboard:result};
  }
  if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("El servidor respondió de una forma inesperada.");
- if(!result.ok)throw new Error(typeof result.message==="string"?result.message:"No pudimos completar la solicitud. Inténtalo otra vez.");
+ if(!result.ok){const error=new Error(typeof result.message==="string"?result.message:"No pudimos completar la solicitud. Inténtalo otra vez.");error.code=result.code;throw error}
  return result;
 }
 function expireAccountSession(){
@@ -880,7 +891,8 @@ function setAuthFeedback(message,success=false){
  if(node){node.textContent=message;node.className=`text-sm mt-2 ${success?"text-green-300":"text-red-300"}`}
  else toast(message);
 }
-async function authSubmit(mode){
+async function authSubmit(mode=authMode){
+ mode=mode==='login'?'login':'register';authMode=mode;
  const username=$("authUsername")?.value.trim(),password=$("authPassword")?.value;
  if(!username||!password){setAuthFeedback("Escribe tu usuario y contraseña para continuar.");return}
  if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){setAuthFeedback("Usa de 3 a 20 caracteres");return}
@@ -894,7 +906,8 @@ async function authSubmit(mode){
   closeModal();await finishAccountSetup();
  }catch(error){
   console.error("No se pudo completar el acceso a la cuenta.",error);
-  setAuthFeedback(error instanceof Error?error.message:"No pudimos completar la solicitud. Inténtalo otra vez.");
+  const message=mode==="register"&&error?.code==="username_taken"?"Ese usuario ya tiene una cuenta. Cambia a «Ya tengo cuenta» e inicia sesión con tu contraseña.":error instanceof Error?error.message:"No pudimos completar la solicitud. Inténtalo otra vez.";
+  setAuthFeedback(message);
  }finally{buttons.forEach(button=>button.disabled=false)}
 }
 async function cloudSignOut(){
@@ -922,7 +935,7 @@ async function finishAccountSetup(){
   if(S.last&&S.last!==today())setTimeout(()=>notify("study"),1500);
   if(!hasSavedState&&!await syncCloudNow())throw new Error("No pudimos guardar tu avance inicial. Inténtalo de nuevo.");
  }catch(error){
-  cloudReady=false;catalogStatus="error";cloudHeader();console.error("No se pudo preparar la cuenta de LexArena.",error);renderAccessGate();
+  cloudReady=false;catalogStatus="error";catalogErrorMessage=error instanceof Error?error.message:"No pudimos preparar el juego. Inténtalo de nuevo.";cloudHeader();console.error("No se pudo preparar la cuenta de LexArena.",error);renderAccessGate();
  }
 }
 async function syncCloudNow(){
@@ -976,7 +989,7 @@ async function loadCloudCatalogs(){
   const valid=["D","F"].every(role=>{const argumentsForRole=(row.case_arguments||[]).filter(argument=>argument.role===role);return argumentsForRole.length>=2&&argumentsForRole.filter(argument=>argument.is_correct).length===1});
   return {item,valid};
  }).filter(row=>row.valid&&row.item.D.length&&row.item.F.length).map(row=>row.item);
- if(mappedQuestions.length<5||mappedTerms.length<4||!mappedCases.length)throw new Error("La base de datos necesita al menos cinco preguntas, cuatro palabras y un caso listo para jugar.");
+ if(mappedQuestions.length<5||mappedTerms.length<4||!mappedCases.length)throw new Error("Falta cargar el contenido inicial del juego en Supabase. Ejecuta supabase/migrations/20261218040000_lexarena_catalog_starter_content.sql desde el SQL Editor y vuelve a intentarlo.");
  const mappedItems=items.filter(row=>row.item_type!=="premium").map(row=>({id:row.id,n:row.name,e:row.emoji,p:row.price,c:row.currency==="lexcoins"?"c":"g",...(row.item_type==="mascot"?{pet:1}:{})}));
  Q.splice(0,Q.length,...mappedQuestions.map(row=>row.q));QIDS.splice(0,QIDS.length,...mappedQuestions.map(row=>row.id));
  GL.splice(0,GL.length,...mappedTerms);LX.splice(0,LX.length,...terms.map(row=>row.lexito_explanation||row.simple_definition));rebuildGlossaryIndex();
