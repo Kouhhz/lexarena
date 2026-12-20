@@ -285,7 +285,25 @@ const EMOJI_ICONS=[
  ["👨‍⚖️","balance"],["🕶️","glasses"],["👑","crown"],["✨","sparkle"],["🎀","tie"],["⚖️","balance"],["🦉","owl"],["📜","scroll"],["🗂️","folder"],["🏛️","balance"],["🔨","gavel"],["🛍️","shop"],["📚","book"],["🏠","home"],["⚔️","sword"],["👤","user"],["🔔","bell"],["🔕","bell"],["🪙","coins"],["💎","seal"],["⚡","bolt"],["🌱","leaf"],["🃏","cards"],["🧩","brain"],["📖","book"],["🎓","medal"],["⭐","seal"],["⏱️","timer"],["🥉","medal"],["🥈","medal"],["🥇","trophy"],["🏆","trophy"],["🤝","userCheck"],["😵","activity"],["📘","book"],["🛡️","shield"],["📊","activity"],["🎩","hat"],["📺","activity"],["🍀","leaf"],["🎁","gift"],["😴","moon"],["🥱","moon"],["😭","history"],["🔥","activity"],["🎉","sparkle"],["😓","history"],["😎","sun"],["⏳","clock"],["🇧🇴","balance"],["❌","x"],["✔️","check"],["✔","check"],["∞","activity"],["🎒","book"],["📎","scroll"],["✅","check"],["👀","eye"],["🔒","lock"],["🔄","refresh"],["⏰","clock"],["⚠️","info"],["🔎","search"],["🌐","globe"],["🤖","bot"]
 ];
 const EMOJI_PATTERN=new RegExp(EMOJI_ICONS.map(([symbol])=>symbol.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).sort((a,b)=>b.length-a.length).join("|"),"gu");
-const iconifyHTML=html=>String(html).replace(EMOJI_PATTERN,match=>uiIcon(EMOJI_ICONS.find(([symbol])=>symbol===match)?.[1]||"sparkle",16));
+function iconifyHTML(html){
+ const template=document.createElement("template");template.innerHTML=String(html);
+ const walker=document.createTreeWalker(template.content,4),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const node of nodes){
+  if(node.parentElement?.closest("svg,script,style,textarea,option"))continue;
+  EMOJI_PATTERN.lastIndex=0;
+  const matches=[...node.data.matchAll(EMOJI_PATTERN)];if(!matches.length)continue;
+  const fragment=document.createDocumentFragment();let offset=0;
+  for(const match of matches){
+   fragment.appendChild(document.createTextNode(node.data.slice(offset,match.index)));
+   const icon=document.createElement("template");
+   icon.innerHTML=uiIcon(EMOJI_ICONS.find(([symbol])=>symbol===match[0])?.[1]||"sparkle",16);
+   fragment.appendChild(icon.content);offset=match.index+match[0].length;
+  }
+  fragment.appendChild(document.createTextNode(node.data.slice(offset)));node.replaceWith(fragment);
+ }
+ return template.innerHTML;
+}
 const safeText=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SUPABASE_URL="https://hhqheasrzozyaudbeffi.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhocWhlYXNyem96eWF1ZGJlZmZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NjM0MzksImV4cCI6MjExMzAzOTQzOX0.O_8JR_q1Q4iLYoJ_h_8uJVlvNBixHKTsttOY6qGvzt8";
@@ -597,13 +615,17 @@ function fcShow(m){if(!deck.length){gain(0,5);rewardPractice("tarjetas");return 
  <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="fcR('${m}',0)">😓 Quiero practicarla</button><button class="btn" onclick="fcR('${m}',1)">😎 ¡Me la sabía! +10 puntos</button></div><button class="btn2" onclick="go('study')">Terminar por ahora</button>`)}
 function fcR(m,easy){const id=deck.shift();S.ans++;if(easy){if(!S.ok.includes(id))S.ok.push(id);gain(10,1)}else{S.er[id]=(S.er[id]||0)+1;deck.push(id)}save();fcShow(m)}
 /* o={title,time|per,bot,done}. Los fallos se registran en S.er para el Tracker */
+function sameFeedbackText(a,b){
+ const normalize=s=>String(s||"").normalize("NFC").trim().replace(/\s+/g," ").replace(/[.!?]+$/g,"").toLocaleLowerCase("es");
+ return normalize(a)===normalize(b);
+}
 function quiz(list,o){clearInterval(tm);quiz.emp=0;let i=0,right=0,bot=0,errs=[],busy=0,tot=o.per||o.time,left=tot;
  const end=()=>{clearInterval(tm);o.done({right,bot,errs,n:list.length})};
  const ans=k=>{if(busy)return;busy=1;const id=list[i],ok=k===2;
   document.querySelectorAll(".opt").forEach(b=>{if(+b.dataset.k===2)b.classList.add("ok");else if(+b.dataset.k===k)b.classList.add("ko")});
   S.ans++;const qq=(o.pool||Q)[id];if(ok){right++;if(o.generated){}else if(o.pool)mastered(qq[6]);else if(!S.ok.includes(id))S.ok.push(id)}else{errs.push(id);if(o.generated){}else if(o.pool)weak(qq[6]);else{S.er[id]=(S.er[id]||0)+1;const ts=terms(qq[1]);if(ts.length)ts.forEach(weak)}}if(o.bot&&Math.random()<.6)bot++;save();
   const feedback=$("quizFeedback"),meta=o.generated?o.meta[id]:null,ref=meta?.reference||(!o.pool?QREF[QIDS[id]]:"");
-  if(feedback){feedback.innerHTML=`<div class="card p-3 mt-2"><b class="${ok?"text-green-400":"text-amber-400"}">${ok?"¡Correcto!":"Respuesta correcta"}</b><p class="text-sm">${safeText(qq[2])}</p>${meta?`<p class="text-sm mt-1">${safeText(meta.explanation)}</p>`:""}${ref?`<p class="text-xs text-slate-400 mt-1">${safeText(ref)}</p>`:""}<button class="btn" id="quizNext">Continuar</button></div>`;
+  if(feedback){feedback.innerHTML=`<div class="card p-3 mt-2"><b class="${ok?"text-green-400":"text-amber-400"}">${ok?"¡Correcto!":"Respuesta correcta"}</b><p class="text-sm">${safeText(qq[2])}</p>${meta?.explanation&&!sameFeedbackText(qq[2],meta.explanation)?`<p class="text-sm mt-1">${safeText(meta.explanation)}</p>`:""}${ref?`<p class="text-xs text-slate-400 mt-1">${safeText(ref)}</p>`:""}<button class="btn" id="quizNext">Continuar</button></div>`;
    $("quizNext").onclick=()=>{i++;show()};feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
   }else{i++;show()}
  };
