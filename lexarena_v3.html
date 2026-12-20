@@ -181,6 +181,28 @@ nav button.on{color:var(--coffee-gold);background:rgba(216,183,124,.09)}
 .ai-field{width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#172033;color:#e2e8f0;margin:5px 0 9px}
 .cosmetic-preview{display:flex;align-items:center;gap:10px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Una misma superficie y los mismos controles en todas las ventanas. */
+:root{--surface:var(--coffee-surface);--surface-raised:var(--coffee-raised);--line:var(--coffee-border);--accent:var(--coffee-gold);--ink:var(--coffee-text);--muted:var(--coffee-muted)}
+input,select,textarea,.ai-field{font:inherit;color:var(--ink)!important;background:var(--surface-raised)!important;border:1px solid var(--line)!important;border-radius:12px}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bg-amber-400{background:var(--accent)!important}.text-slate-900{color:var(--coffee-ink)!important}
+.text-green-300,.text-green-400{color:#a4c7a6!important}.text-red-300,.text-red-400{color:#e9aaa0!important}
+#modal{padding:14px}
+#modal>div{position:relative;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:420px;max-height:min(88vh,88dvh);padding:22px;box-shadow:0 16px 48px #0006}
+.dialog-content{padding-top:12px;line-height:1.5}
+.dialog-content h2{color:var(--accent)!important;line-height:1.25;font-weight:700}
+.dialog-content p{color:var(--ink)}
+.dialog-content .text-slate-400,.dialog-content .text-slate-300{color:var(--muted)!important}
+.dialog-close{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:var(--surface-raised)}
+.dialog-close:hover{color:var(--accent);border-color:var(--accent)}
+.dialog-content>h2:first-child{padding-right:20px}
+.dialog-content .btn,.dialog-content .btn2{min-height:42px}
+.dialog-content .card,.dialog-content .vipbox, #tip .card{background:var(--surface-raised);border:1px solid var(--line);box-shadow:none}
+.promotion-banner{background:var(--surface-raised);color:var(--accent);border-color:var(--accent);animation:promotionIn .35s ease}
+.promotion-banner span{color:var(--muted)}
+@keyframes promotionIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:420px){#modal>div{padding:18px}}
 </style></head>
 <body>
 <div id="toasts" class="fixed top-0 left-0 right-0 z-40 max-w-[480px] mx-auto pointer-events-none" style="padding-top:env(safe-area-inset-top,0px)"></div>
@@ -201,7 +223,7 @@ nav button.on{color:var(--coffee-gold);background:rgba(216,183,124,.09)}
 <main id="app" class="flex-1 overflow-y-auto"></main>
 <nav id="nav" class="flex border-t border-slate-700 bg-slate-900"></nav>
 <div id="tip" class="card"></div>
-<div id="modal"><div id="mbox"></div></div>
+<div id="modal"><div id="mbox" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script src="./lexarena_content.js"></script>
 <script src="./lexarena_mascot.js"></script>
@@ -299,7 +321,7 @@ function renderAccessGate(){
  document.querySelector("header").style.display=cloudUser&&!legacyDataCleanupFailed?"":"none";
  nav.style.display="none";
  const title=legacyDataCleanupFailed?"No pudimos borrar los datos anteriores":!sb?"No pudimos conectar":!cloudUser?"¡Vamos a jugar!":catalogStatus==="error"?"No pudimos preparar el juego":"Estamos preparando todo";
- const detail=legacyDataCleanupFailed?"Tu navegador no nos dejó borrar el avance anterior. Cierra otras pestañas de LexArena e inténtalo de nuevo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Entra o crea tu cuenta con un usuario y una contraseña. No necesitas correo.":catalogStatus==="error"?(catalogErrorMessage||"No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."):"Estamos buscando las preguntas y preparando tu avance. ¡Ya casi!";
+ const detail=legacyDataCleanupFailed?"Cierra otras pestañas de LexArena y vuelve a intentarlo.":!sb?"Revisa tu conexión e inténtalo de nuevo más tarde.":!cloudUser?"Entra o crea tu cuenta con un usuario y una contraseña. No necesitas correo.":catalogStatus==="error"?(catalogErrorMessage||"No pudimos conectar. Inténtalo de nuevo."):"Estamos preparando tus preguntas y tu avance.";
  const action=legacyDataCleanupFailed||!sb?`<button class="btn2" onclick="location.reload()">Intentar de nuevo</button>`:!cloudUser?`<button class="btn" onclick="authPanel()">Entrar o crear cuenta</button>`:`<button class="btn2" onclick="retryCloudSetup()">Intentar de nuevo</button>`;
  app.innerHTML=iconifyHTML(`<section class="screen p-4 flex flex-col items-center justify-center text-center" style="min-height:60vh"><div class="card p-5 max-w-sm"><div class="text-4xl mb-3">${uiIcon(catalogStatus==="error"?"cloudOff":"cloud",32)}</div><h1 class="text-xl font-bold text-amber-400">${title}</h1><p class="text-sm text-slate-300 mt-2">${detail}</p>${action}</div></section>`);
 }
@@ -412,8 +434,8 @@ function buyEn(){if(S.gems<5)return gemShop("Te hacen falta sellos para cambiar 
 /* Compra de Sellos con dinero real (SIMULADA en esta demo) */
 function gemShop(msg){modal(`<div class="text-center"><h2 class="text-xl font-bold text-amber-400">💎 Sellos de LexArena</h2>${msg?`<p class="text-sm text-red-300">${safeText(msg)}</p>`:""}
  <p class="text-sm mt-2">Los sellos sirven para accesorios especiales y recargas de energía. Gana 2 al completar por primera vez cada modalidad del día y 1 por cada tres rondas, hasta 12 al día. Los ascensos también dan sellos.</p>
- <p class="text-xs text-slate-400 mb-2">Tienda de prueba · No se hará ningún cobro.</p>
- ${[[10,10],[55,50],[120,100]].map(p=>`<button class="btn2" onclick="S.gems+=${p[0]};save();header();toast('+${p[0]} 💎');gemShop()">${p[0]} 💎 · Bs. ${p[1]}</button>`).join("")}<button class="btn" onclick="closeModal()">Cerrar</button></div>`)}
+ <p class="text-xs text-slate-400 mb-2">Opciones de prueba · Sin cobros.</p>
+ ${[10,55,120].map(n=>`<button class="btn2" onclick="S.gems+=${n};save();header();toast('+${n} 💎');gemShop()">Probar +${n} sellos</button>`).join("")}<button class="btn" onclick="closeModal()">Cerrar</button></div>`)}
 
 /* =====================================================
    NOTIFICACIONES: máx. 3 por sesión (nsess). La oferta de tienda no cuenta.
@@ -456,8 +478,31 @@ function leagueProgress(){
 /* =====================================================
    UI BASE
    ===================================================== */
-function modal(h){$("mbox").innerHTML=iconifyHTML(h);$("modal").style.display="flex"}
-function closeModal(){$("modal").style.display="none"}
+let dialogReturnFocus=null;
+function modal(h,dismissible=true){
+ const overlay=$("modal"),box=$("mbox");
+ if(overlay.style.display!=="flex")dialogReturnFocus=document.activeElement;
+ box.innerHTML=iconifyHTML(`${dismissible?`<button class="dialog-close" aria-label="Cerrar ventana" onclick="closeModal()">${uiIcon("x",18)}</button>`:""}<div class="dialog-content">${h}</div>`);
+ const title=box.querySelector("h2,h3");
+ if(title){if(!title.id)title.id="dialogTitle";box.setAttribute("aria-labelledby",title.id)}
+ else{box.removeAttribute("aria-labelledby");box.setAttribute("aria-label","Ventana de LexArena")}
+ overlay.dataset.dismissible=String(dismissible);overlay.style.display="flex";box.focus({preventScroll:true});
+}
+function closeModal(){
+ $("modal").style.display="none";
+ if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus({preventScroll:true});
+ dialogReturnFocus=null;
+}
+document.addEventListener("keydown",event=>{
+ const overlay=$("modal");if(overlay.style.display!=="flex")return;
+ if(event.key==="Escape"&&overlay.dataset.dismissible==="true"){event.preventDefault();closeModal();return}
+ if(event.key!=="Tab")return;
+ const controls=[...$("mbox").querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary")].filter(el=>el.getClientRects().length);
+ if(!controls.length){event.preventDefault();return}
+ const first=controls[0],last=controls[controls.length-1];
+ if(event.shiftKey&&(document.activeElement===first||document.activeElement===$("mbox"))){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 function header(){const l=lvl(),a=TH[l-1],b=TH[l]||TH[3],e=en();
  $("brandIcon").innerHTML=uiIcon("balance",20);
  $("hLv").innerHTML=`<span class="header-stat-label">Nivel</span><strong class="text-amber-400">${l}</strong>`;
@@ -500,14 +545,14 @@ const SCR={
   <button class="home-glossary" onclick="glos()">${uiIcon("book",16)}Palabras del Derecho · gratis</button>
   <div class="card home-progress text-sm"><div class="home-progress-title"><b class="text-amber-400">Lo que ya sabes</b><button onclick="go('study')">¡A aprender! ${uiIcon("arrow",14)}</button></div>${Object.keys(MAT).map(m=>`<div class="home-progress-row"><div class="flex justify-between"><span>${MAT[m]} ${m}</span><span>${pct(m)}%</span></div><div class="bar"><i style="width:${pct(m)}%"></i></div></div>`).join("")}</div>`},
  study(){return `<h2 class="text-xl font-bold text-amber-400">📚 ¡A jugar y aprender!</h2><p class="text-slate-400 text-sm mb-2">Las tarjetas y el glosario son gratis. Las pruebas cronometradas usan 2 de energía. ${S.prem?"Con tu Pase puedes jugar sin límite.":""}</p>
-  <div class="card p-3 mb-3"><h3 class="font-bold text-amber-400">Preguntas nuevas con Lexito</h3><p class="text-xs text-slate-300">Genera una ronda por materia o tema con OpenRouter. Revisa las explicaciones y fuentes sugeridas.</p><button class="btn2" onclick="aiPanel('study')">Preparar una ronda con IA</button></div>
+  <div class="card p-3 mb-3"><h3 class="font-bold text-amber-400">Preguntas nuevas con Lexito</h3><p class="text-xs text-slate-300">Elige una materia o tema y practica con preguntas nuevas y sus explicaciones.</p><button class="btn2" onclick="aiPanel('study')">Preparar preguntas nuevas</button></div>
   <div class="card p-3 mb-3 vipbox"><div class="font-bold">🌱 ¿Empezamos desde cero?</div><p class="text-xs text-slate-400 mb-1">Aprende palabras nuevas a tu ritmo. Las tarjetas y el glosario son gratis.</p><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="tcards()">🃏 Aprender palabras</button><button class="btn2" onclick="match()">🧩 Une las parejas · 1 energía</button></div><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="glos()">📖 Ver el glosario</button><button class="btn2" onclick="examC()">🎓 Reto de palabras</button></div></div>
   <div class="subject-grid">${Object.keys(MAT).map(m=>`<div class="card p-3 mb-3"><div class="flex justify-between font-bold"><span>${MAT[m]} ${m}</span><span class="text-amber-400">${pct(m)}%</span></div><div class="bar my-2"><i style="width:${pct(m)}%"></i></div>
   <div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="fc('${m}')">🃏 Practicar gratis</button><button class="btn2" onclick="sim('${m}')">⏱️ Ronda · 2 energía</button></div></div>`).join("")}</div>`},
  arena(){const nx=LT[S.lg]||0;return `<h2 class="text-xl font-bold text-amber-400">⚔️ ¡A jugar!</h2>
   ${leagueProgress()}
   ${onlineLobbyCard()}
-  <button class="btn" onclick="juicio()">🏛️ Juicio virtual · gratis</button><button class="btn2" onclick="duel()">🤖 Practicar con un bot · gratis</button><button class="btn2" onclick="aiPanel('bot')">🤖 Duelo con preguntas nuevas</button>
+  <button class="btn" onclick="juicio()">🏛️ Juicio virtual · gratis</button><button class="btn2" onclick="duel()">🤖 Practicar con Lexito · gratis</button><button class="btn2" onclick="aiPanel('bot')">🤖 Duelo con preguntas nuevas</button>
   <h3 class="font-bold mt-4 mb-2">🏆 ¿Quién va ganando?</h3>${board()}`},
  shop(){const it=i=>{const o=S.own.includes(i.id),q=i.pet?S.pet==="juez":S.eq.includes(i.id),p=price(i),f=flashOn()&&S.fl.id===i.id&&!o;
    return `<div class="card p-3 mb-2 flex items-center justify-between ${f?"flash":""}"><span class="cosmetic-preview">${cosmeticIcon(i.id)||safeText(i.e)} <span>${safeText(i.n)}${f?' <b class="text-amber-400 text-xs">-50%</b>':""}</span></span><button class="${o?"btn2":"btn"}" style="width:auto;margin:0;padding:8px 12px" onclick="buy('${i.id}')">${o?(q?"Quitar":"Equipar"):(f?`<s class="opacity-60">${i.p}</s> `:"")+p+(i.c==="c"?" 🪙":" 💎")}</button></div>`};
@@ -576,30 +621,30 @@ function sim(m){if(!spend(2))return;const list=selectQuestions(m,5);
 
 function aiPanel(mode){
  modal(`<h2 class="text-xl font-bold text-amber-400">Ronda con Lexito</h2>
- <p class="text-sm mt-2">Elige una materia y, si quieres, un tema. Se solicitarán hasta 5 preguntas nuevas a OpenRouter. La generación puede consumir saldo de la cuenta del proyecto.</p>
+ <p class="text-sm mt-2">Elige una materia y, si quieres, un tema. Lexito preparará hasta 5 preguntas con explicaciones.</p>
  <label for="aiSubject" class="text-sm">Materia</label><select id="aiSubject" class="ai-field"><option>Mixta</option>${Object.keys(MAT).map(m=>`<option>${m}</option>`).join("")}</select>
  <label for="aiTopic" class="text-sm">Tema opcional</label><input id="aiTopic" class="ai-field" maxlength="100" placeholder="Por ejemplo, contratos">
- <button class="btn" onclick="startAI('${mode}')">Generar ${mode==="bot"?"duelo":"práctica"}</button><button class="btn2" onclick="closeModal()">Cancelar</button></div>`);
+ <button class="btn" onclick="startAI('${mode}')">${mode==="bot"?"Iniciar duelo":"Empezar práctica"}</button><button class="btn2" onclick="closeModal()">Cancelar</button></div>`);
 }
 async function startAI(mode){
  const subject=$("aiSubject")?.value||"Mixta",topic=$("aiTopic")?.value.trim()||"";
  if(!authToken)return authPanel();
- modal(`<div class="text-center py-4"><div class="text-4xl idle">🦉</div><h2 class="font-bold mt-2">Lexito prepara tus preguntas</h2><p class="text-sm">Esto puede tardar unos segundos.</p></div>`);
+ modal(`<div class="text-center py-4"><div class="text-4xl idle">🦉</div><h2 class="font-bold mt-2">Lexito prepara tus preguntas</h2><p class="text-sm">Unos segundos más.</p></div>`,false);
  try{
   const response=await fetch(SUPABASE_URL+"/functions/v1/generate-questions",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({token:authToken,subject,topic,recent:S.aiRecent.slice(-30)}),signal:AbortSignal.timeout(60000)});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"No pudimos preparar la ronda.");
+  const data=await response.json();if(!response.ok)throw new Error("No pudimos preparar la ronda.");
   const rows=Array.isArray(data.questions)?data.questions:[];
   const valid=rows.filter(q=>q&&Object.hasOwn(MAT,q.subject)&&typeof q.prompt==="string"&&typeof q.explanation==="string"&&typeof q.reference==="string"&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(x=>typeof x==="string")&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
   if(valid.length<3)throw new Error("La ronda llegó incompleta. Inténtalo otra vez.");
   const pool=valid.map(q=>[q.subject,q.prompt,q.options[q.correctIndex],...q.options.filter((_,i)=>i!==q.correctIndex)]);
   S.aiRecent=[...S.aiRecent,...valid.map(q=>q.prompt)].slice(-30);save();closeModal();
   quiz(pool.map((_,i)=>i),{title:mode==="bot"?"Duelo con Lexito":"Práctica con Lexito",pool,generated:true,meta:valid,...(mode==="bot"?{per:20,bot:1}:{time:180}),done:r=>{
-   rewardPractice(mode==="bot"?"duelo":"práctica IA");
+   rewardPractice(mode==="bot"?"duelo":"preguntas nuevas");
    const win=mode!=="bot"||r.right>r.bot;gain(r.right*10,win?10:3);if(mode==="bot")arenaPts(win?20:5);
    modal(`<h2 class="text-xl font-bold text-amber-400">Ronda terminada</h2><p class="mt-2">${r.right} de ${r.n} correctas${mode==="bot"?" · Lexito "+r.bot:""}</p><p class="text-sm">Ganaste ${r.right*10} puntos y ${(win?10:3)*(S.prem?2:1)} monedas.</p><button class="btn" onclick="closeModal();go('${mode==="bot"?"arena":"study"}')">Continuar</button><button class="btn2" onclick="aiPanel('${mode}')">Preparar otra ronda</button>`);
   }});
  }catch(error){
-  modal(`<h2 class="text-lg font-bold text-amber-400">No se pudo generar la ronda</h2><p class="text-sm mt-2">${safeText(error.message||"Revisa tu conexión e inténtalo otra vez.")}</p><button class="btn" onclick="aiPanel('${mode}')">Intentar de nuevo</button><button class="btn2" onclick="closeModal();go('${mode==="bot"?"arena":"study"}')">Usar el banco de estudio</button>`);
+  modal(`<h2 class="text-lg font-bold text-amber-400">No se pudo generar la ronda</h2><p class="text-sm mt-2">No pudimos preparar preguntas nuevas. Inténtalo de nuevo o usa las preguntas disponibles.</p><button class="btn" onclick="aiPanel('${mode}')">Intentar de nuevo</button><button class="btn2" onclick="closeModal();go('${mode==="bot"?"arena":"study"}')">Practicar preguntas disponibles</button>`);
  }
 }
 
@@ -612,7 +657,7 @@ let playerName="Estudiante";
 let lobbyChannel=null,lobbyStatus="offline",onlinePlayers=[],pendingChallenge=null,incomingChallenge=null,onlineMatch=null;
 let challengeTimeout=null,matchTimeout=null;
 function onlineLobbyCard(){
- const labels={offline:"Entra y mira quién anda por aquí.",connecting:"Buscando a otros jugadores…",connected:"¡Ya estás dentro! Invita a alguien a jugar.",error:"Uy, no encontramos la sala. Prueba otra vez o juega con un bot."};
+ const labels={offline:"Entra y mira quién anda por aquí.",connecting:"Buscando a otros jugadores…",connected:"¡Ya estás dentro! Invita a alguien a jugar.",error:"Uy, no encontramos la sala. Intenta de nuevo o practica con Lexito."};
  const players=onlinePlayers.length?onlinePlayers.map(player=>`<div class="card p-2 mb-2 flex items-center justify-between gap-2"><span><span class="text-green-400">●</span> ${safeText(player.name)}</span><button class="btn2" style="width:auto;margin:0;padding:7px 12px" data-player-id="${safeText(player.id)}" onclick="challengeOnline(this.dataset.playerId)" ${pendingChallenge?"disabled":""}>${pendingChallenge?.target===player.id?"¡Invitación enviada!":"Invitar"}</button></div>`).join(""):'<p class="text-sm text-slate-400">Todavía no hay nadie por aquí. ¡Comparte el enlace e invita a tus amigos!</p>';
  return `<section class="card p-3 my-3"><h3 class="font-bold text-amber-400">🌐 Duelo en línea</h3><p class="text-xs text-slate-400 mt-1">Elige a alguien y jueguen juntos. Tu usuario será tu nombre en la sala.</p><p class="text-sm mt-2">Juegas como <strong class="text-amber-300">${safeText(playerName)}</strong></p>
  <p class="text-xs mt-2 ${lobbyStatus==="connected"?"text-green-300":lobbyStatus==="error"?"text-red-300":"text-slate-400"}" role="status">${labels[lobbyStatus]||labels.offline}</p>
@@ -643,7 +688,7 @@ function connectLobby(){
   if(payload?.to!==playerId||!payload.from||!payload.challengeId||onlineMatch)return;
   if(incomingChallenge)return;
   incomingChallenge=payload;
-  modal(`<h2 class="text-lg font-bold text-amber-400">¡Te llegó un reto!</h2><p class="text-sm mt-2">${safeText(payload.name||"Alguien")} te invita a responder 5 preguntas. ¿Te animas?</p><p class="text-xs text-slate-400 mt-1">Es gratis y no necesitas una cuenta.</p><button class="btn" onclick="answerOnlineChallenge(true)">¡Vamos!</button><button class="btn2" onclick="answerOnlineChallenge(false)">En otro momento</button>`);
+  modal(`<h2 class="text-lg font-bold text-amber-400">¡Te llegó un reto!</h2><p class="text-sm mt-2">${safeText(payload.name||"Alguien")} te invita a responder 5 preguntas. ¿Te animas?</p><p class="text-xs text-slate-400 mt-1">El duelo es gratis.</p><button class="btn" onclick="answerOnlineChallenge(true)">¡Vamos!</button><button class="btn2" onclick="answerOnlineChallenge(false)">En otro momento</button>`);
  });
  channel.on("broadcast",{event:"duel-response"},({payload})=>{
   if(payload?.to!==playerId||pendingChallenge?.id!==payload.challengeId)return;
@@ -806,14 +851,19 @@ function arg(c,r,d){const A=c[r];view(`<h2 class="font-bold text-amber-400">${d?
    PASE DE GRADO (Bs. 35/mes). Beneficios: energía infinita, tracker avanzado,
    Búho VIP, LexCoins x2, borde dorado en el ranking. Se guarda en S.prem.
    ===================================================== */
-function paywall(msg){modal(`<div class="vipbox"><div class="text-center"><div class="text-5xl">🎓</div><h2 class="text-2xl font-extrabold text-amber-400">Pase de Grado</h2>${msg?`<p class="text-sm text-red-300">${msg}</p>`:""}</div>
-<p class="text-sm text-slate-300 mt-2">¡Más formas de jugar y aprender!</p><ul class="my-3 space-y-2 font-semibold"><li>⚡ <b>Juega sin parar</b>: energía ilimitada</li><li>📊 <b>Consejos de Lexito</b>: descubre qué te conviene practicar</li><li>🎩 <b>Búho VIP</b> con monóculo y traje</li><li>🪙 <b>Gana el doble</b> de monedas</li><li>👑 <b>Un marco especial</b> en el ranking</li><li>🎓 <b>Más retos de palabras</b> y detalles de tu avance</li></ul>
- <p class="text-center text-3xl font-extrabold">Bs. 35 <span class="text-sm font-normal">/ mes</span></p>
- <button class="btn" onclick="pay()">Probar el Pase</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
-function pay(){let r="";const sq=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
- for(let x=0;x<25;x++)for(let y=0;y<25;y++){const f=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);if(!f&&Math.random()<.5)r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
- modal(`<div class="text-center"><h2 class="font-bold text-amber-400">¡Prueba el Pase gratis!</h2><div class="bg-white p-3 rounded-xl inline-block my-3"><svg viewBox="0 0 25 25" width="200" height="200" shape-rendering="crispEdges" fill="#000">${r}${sq(0,0)}${sq(18,0)}${sq(0,18)}</svg></div><p class="text-xs text-slate-400">Esto es solo una demostración: no tienes que pagar.</p><button class="btn" onclick="S.prem=true;S.pet='vip';save();header();closeModal();toast('🎓 ¡Ya puedes probar el Pase!');go(tab)">¡Quiero probarlo!</button><button class="btn2" onclick="closeModal()">Ahora no</button></div>`)}
-
+function paywall(msg){
+ modal(`<h2 class="text-xl font-bold text-amber-400">Pase de Grado</h2>
+ <p class="text-sm text-slate-300 mt-2">${safeText(msg||"Incluye energía ilimitada y más opciones de estudio.")}</p>
+ <div class="card p-3 mt-3 text-sm"><p>• Energía ilimitada</p><p>• Consejos y retos de palabras</p><p>• El doble de monedas y Lexito VIP</p></div>
+ <p class="text-sm text-slate-300 mt-2">Pase de prueba · Sin cobros</p>
+ <button class="btn" onclick="pay()">Probar el Pase</button><button class="btn2" onclick="closeModal()">Cerrar</button>`);
+}
+function pay(){
+ modal(`<h2 class="text-xl font-bold text-amber-400">Activar el Pase de prueba</h2>
+ <p class="text-sm text-slate-300 mt-2">Podrás usar energía ilimitada y equipar a Lexito VIP. No se realizará ningún cobro.</p>
+ <button class="btn" onclick="S.prem=true;S.pet='vip';save();header();closeModal();toast('Pase de prueba activado');go(tab)">Activar prueba</button>
+ <button class="btn2" onclick="closeModal()">Cancelar</button>`);
+}
 /* El glosario y sus explicaciones se cargan desde Supabase. */
 const GL=[];
 let LX=[];
@@ -836,7 +886,7 @@ const terms=t=>[...t.matchAll(RX)].map(m=>KM[m[0].toLowerCase()]);
 const seen=i=>{if(!S.gv.includes(i)){S.gv.push(i);save()}};
 const mastered=i=>{if(!S.gd.includes(i))S.gd.push(i);S.gw=S.gw.filter(x=>x!==i);save()};
 const weak=i=>{if(!S.gw.includes(i))S.gw.push(i);S.gd=S.gd.filter(x=>x!==i);save()};
-function tip(i){seen(i);const t=GL[i];$("tip").innerHTML=iconifyHTML(`<div class="flex justify-between"><b class="text-amber-400">${t[0]}</b><button aria-label="Cerrar" onclick="$('tip').style.display='none'">${uiIcon("x",16)}</button></div><p class="text-sm mt-1">🦉 ${t[3]}</p><p class="text-xs text-slate-300 mt-1">Por ejemplo: ${t[4]}</p><button class="btn2" onclick="lex(${i},'lx2')">¿Quieres que Lexito te lo explique?</button><div id="lx2" class="text-sm mt-1"></div>`);$("tip").style.display="block"}
+function tip(i){seen(i);const t=GL[i];$("tip").innerHTML=iconifyHTML(`<div class="flex justify-between"><b class="text-amber-400">${t[0]}</b><button aria-label="Cerrar" onclick="$('tip').style.display='none'">${uiIcon("x",16)}</button></div><p class="text-sm mt-1">🦉 ${t[3]}</p><p class="text-xs text-slate-300 mt-1">Por ejemplo: ${t[4]}</p><button class="btn2" onclick="lex(${i},'lx2')">Explicación de Lexito</button><div id="lx2" class="text-sm mt-1"></div>`);$("tip").style.display="block"}
 /* "Explícame con Lexito": versión coloquial boliviana */
 function lex(i,id){$(id).innerHTML=iconifyHTML(`<div class="card p-2 mt-2">🦉 ${LX[i]}</div>`);$(id).scrollIntoView({block:"nearest",behavior:"smooth"})}
 
@@ -851,7 +901,7 @@ function gl(){$("gch").innerHTML=iconifyHTML(["",...Object.keys(MAT)].map(m=>`<b
  $("gls").innerHTML=iconifyHTML(L.length?L.map(([t,i])=>`<button class="card p-3 mb-2 w-full text-left flex justify-between" onclick="gdet(${i})"><span><b>${t[0]}</b><br><span class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</span></span><span>${S.gd.includes(i)?"✅":S.gv.includes(i)?"👀":""}</span></button>`).join(""):'<p class="text-slate-400 text-sm">No encontramos esa palabra. Prueba con otra.</p>')}
 function gdet(i){seen(i);const t=GL[i];modal(`<h2 class="text-lg font-bold text-amber-400">${t[0]}</h2><p class="text-xs text-slate-400 mb-2">${MAT[t[1]]} ${t[1]}</p>
  <h4 class="font-bold text-sm">🦉 En pocas palabras</h4><p class="text-sm mb-2">${t[3]}</p><h4 class="font-bold text-sm">🇧🇴 Mira este ejemplo</h4><p class="text-sm mb-2">${t[4]}</p><details class="card p-2 mb-2"><summary class="font-bold text-sm cursor-pointer">Ver la definición jurídica</summary><p class="text-sm mt-2">${t[2]}</p></details>
- <button class="btn2" onclick="lex(${i},'lx')">¿Quieres que Lexito te lo explique?</button><div id="lx" class="text-sm"></div><button class="btn" onclick="closeModal()">¡Entendido!</button>`);if($("gls"))gl()}
+ <button class="btn2" onclick="lex(${i},'lx')">Explicación de Lexito</button><div id="lx" class="text-sm"></div><button class="btn" onclick="closeModal()">¡Entendido!</button>`);if($("gls"))gl()}
 
 /* =====================================================
    MÓDULO FUNDAMENTOS / MAZO CERO (para principiantes)
@@ -917,8 +967,20 @@ function getAccountClientHash(){
  if(!accountClientHash)accountClientHash=Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
  return accountClientHash;
 }
+function accountFeedback(code){
+ const messages={
+  username_invalid:"Usa de 3 a 20 letras sin tilde, números o guiones bajos.",
+  password_invalid:"Usa una contraseña de al menos 8 caracteres.",
+  username_taken:"Ese usuario ya tiene una cuenta. Elige «Ya tengo cuenta» para entrar.",
+  invalid_credentials:"El usuario o la contraseña no coinciden.",
+  rate_limited:"Hubo varios intentos. Espera un rato y vuelve a intentarlo.",
+  session_invalid:"Tu sesión terminó. Vuelve a entrar.",
+  state_invalid:"No pudimos guardar tu avance. Inténtalo de nuevo."
+ };
+ return messages[code]||"No pudimos completar la solicitud. Inténtalo de nuevo.";
+}
 async function accountApiRequest(action,payload={}){
- if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error("No pudimos conectar con el servidor. Inténtalo más tarde.");
+ if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error("No pudimos conectar. Inténtalo más tarde.");
  let rpcName,rpcArgs;
  switch(action){
   case "register":
@@ -952,16 +1014,14 @@ async function accountApiRequest(action,payload={}){
  if(response.status===401&&payload.token)expireAccountSession();
  if(!response.ok){
   console.error(`RPC ${rpcName} respondió con error:`,result);
-  if(result?.message==="Invalid API key")throw new Error("La clave pública de Supabase no corresponde a este proyecto. Actualízala en la configuración de LexArena.");
-  if(response.status===401||response.status===403||response.status===404)throw new Error("Falta habilitar el acceso RPC de LexArena en Supabase. Aplica la migración indicada en las instrucciones.");
-  throw new Error(typeof result?.message==="string"?result.message:"No pudimos completar la solicitud. Inténtalo otra vez.");
+  throw new Error("No pudimos conectar ahora. Inténtalo de nuevo más tarde.");
  }
  if(action==="leaderboard"){
   if(!Array.isArray(result))throw new Error("La tabla de posiciones llegó incompleta.");
   return {ok:true,leaderboard:result};
  }
- if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("El servidor respondió de una forma inesperada.");
- if(!result.ok){const error=new Error(typeof result.message==="string"?result.message:"No pudimos completar la solicitud. Inténtalo otra vez.");error.code=result.code;throw error}
+ if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("No pudimos completar la solicitud. Inténtalo de nuevo.");
+ if(!result.ok){const error=new Error(accountFeedback(result.code));error.code=result.code;throw error}
  return result;
 }
 function expireAccountSession(){
@@ -976,24 +1036,25 @@ async function authSubmit(mode=authMode){
  mode=mode==='login'?'login':'register';authMode=mode;
  const username=$("authUsername")?.value.trim(),password=$("authPassword")?.value;
  if(!username||!password){setAuthFeedback("Escribe tu usuario y contraseña para continuar.");return}
- if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){setAuthFeedback("Usa de 3 a 20 caracteres");return}
- if(password.length<8||new TextEncoder().encode(password).byteLength>72){setAuthFeedback("La contraseña debe tener al menos 8 caracteres.");return}
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){setAuthFeedback("Usa de 3 a 20 letras sin tilde, números o guiones bajos.");return}
+ if(password.length<8){setAuthFeedback("La contraseña debe tener al menos 8 caracteres.");return}
+ if(new TextEncoder().encode(password).byteLength>72){setAuthFeedback("Usa una contraseña más corta.");return}
  const buttons=$("mbox").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
   setAuthFeedback(mode==="register"?"Creando tu cuenta…":"Buscando tu cuenta…",true);
   const result=await accountApiRequest(mode,{username,password});
-  if(typeof result.token!=="string"||!result.user?.id||!result.user?.username)throw new Error("No pudimos preparar tu cuenta. Inténtalo otra vez.");
+  if(typeof result.token!=="string"||!result.user?.id||!result.user?.username)throw new Error("No pudimos abrir tu cuenta. Inténtalo de nuevo.");
   authToken=result.token;cloudUser=result.user;playerName=result.user.username;
   closeModal();await finishAccountSetup();
  }catch(error){
   console.error("No se pudo completar el acceso a la cuenta.",error);
-  const message=mode==="register"&&error?.code==="username_taken"?"Ese usuario ya tiene una cuenta. Cambia a «Ya tengo cuenta» e inicia sesión con tu contraseña.":error instanceof Error?error.message:"No pudimos completar la solicitud. Inténtalo otra vez.";
+  const message=error?.code?accountFeedback(error.code):mode==="login"?"No pudimos entrar. Revisa tus datos e inténtalo de nuevo.":"No pudimos crear tu cuenta. Inténtalo de nuevo.";
   setAuthFeedback(message);
  }finally{buttons.forEach(button=>button.disabled=false)}
 }
 async function cloudSignOut(){
  try{await accountApiRequest("logout",{token:authToken})}
- catch(error){console.error("No se pudo cerrar la sesión en el servidor.",error);toast("No pudimos cerrar tu cuenta ahora. Inténtalo otra vez.");return}
+ catch(error){console.error("No se pudo cerrar la sesión en el servidor.",error);toast("No pudimos cerrar sesión. Inténtalo de nuevo.");return}
  authToken=null;cloudUser=null;cloudReady=false;cloudSaveNotice=false;S=createDefaultState();playerName="Estudiante";disconnectLobby();closeModal();catalogStatus="offline";cloudHeader();renderAccessGate();
 }
 async function finishAccountSetup(){
@@ -1016,7 +1077,7 @@ async function finishAccountSetup(){
   if(S.last&&S.last!==today())setTimeout(()=>notify("study"),1500);
   if(!hasSavedState&&!await syncCloudNow())throw new Error("No pudimos guardar tu avance inicial. Inténtalo de nuevo.");
  }catch(error){
-  cloudReady=false;catalogStatus="error";catalogErrorMessage=error instanceof Error?error.message:"No pudimos preparar el juego. Inténtalo de nuevo.";cloudHeader();console.error("No se pudo preparar la cuenta de LexArena.",error);renderAccessGate();
+  cloudReady=false;catalogStatus="error";catalogErrorMessage=error?.code==="session_invalid"?accountFeedback(error.code):"No pudimos abrir tu progreso. Inténtalo de nuevo.";cloudHeader();console.error("No se pudo preparar la cuenta de LexArena.",error);renderAccessGate();
  }
 }
 async function syncCloudNow(){
