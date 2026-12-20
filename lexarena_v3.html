@@ -626,18 +626,41 @@ function aiPanel(mode){
  <label for="aiTopic" class="text-sm">Tema opcional</label><input id="aiTopic" class="ai-field" maxlength="100" placeholder="Por ejemplo, contratos">
  <button class="btn" onclick="startAI('${mode}')">${mode==="bot"?"Iniciar duelo":"Empezar práctica"}</button><button class="btn2" onclick="closeModal()">Cancelar</button></div>`);
 }
+// Si la generación no está disponible, el banco permite seguir practicando.
+let generationRetryAfter=0;
+const questionKey=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+function localPracticeRound(subject,topic){
+ const words=questionKey(topic).split(" ").filter(w=>w.length>3);
+ const recent=new Set((S.aiRecent||[]).map(questionKey));
+ const candidates=Q.map((q,i)=>({q,i})).filter(({q})=>(subject==="Mixta"||q[0]===subject)&&q.length>=6);
+ const score=({q})=>words.reduce((n,w)=>n+(questionKey(q.slice(1,6).join(" ")).includes(w)?1:0),0);
+ const ordered=shuf(candidates).sort((a,b)=>score(b)-score(a)||Number(recent.has(questionKey(a.q[1])))-Number(recent.has(questionKey(b.q[1]))));
+ const selected=ordered.slice(0,5);
+ return {topicMatched:!words.length||selected.some(item=>score(item)>0),rows:selected.map(({q,i})=>({subject:q[0],prompt:q[1],options:q.slice(2,6),correctIndex:0,explanation:q[2],reference:QREF[QIDS[i]]||"Material de estudio de "+q[0]}))};
+}
 async function startAI(mode){
  const subject=$("aiSubject")?.value||"Mixta",topic=$("aiTopic")?.value.trim()||"";
  if(!authToken)return authPanel();
  modal(`<div class="text-center py-4"><div class="text-4xl idle">🦉</div><h2 class="font-bold mt-2">Lexito prepara tus preguntas</h2><p class="text-sm">Unos segundos más.</p></div>`,false);
  try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/generate-questions",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({token:authToken,subject,topic,recent:S.aiRecent.slice(-30)}),signal:AbortSignal.timeout(60000)});
-  const data=await response.json();if(!response.ok)throw new Error("No pudimos preparar la ronda.");
-  const rows=Array.isArray(data.questions)?data.questions:[];
-  const valid=rows.filter(q=>q&&Object.hasOwn(MAT,q.subject)&&typeof q.prompt==="string"&&typeof q.explanation==="string"&&typeof q.reference==="string"&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(x=>typeof x==="string")&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
+  let valid=[],local=false,topicMatched=true;
+  if(Date.now()>=generationRetryAfter){
+   try{
+    const response=await fetch(SUPABASE_URL+"/functions/v1/generate-questions",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({token:authToken,subject,topic,recent:S.aiRecent.slice(-30)}),signal:AbortSignal.timeout(35000)});
+    if(!response.ok)throw new Error("Ronda no disponible");
+    const data=await response.json();
+    const rows=Array.isArray(data.questions)?data.questions:[];
+    valid=rows.filter(q=>q&&Object.hasOwn(MAT,q.subject)&&typeof q.prompt==="string"&&typeof q.explanation==="string"&&typeof q.reference==="string"&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(x=>typeof x==="string")&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
+    if(valid.length<3)throw new Error("Ronda incompleta");
+   }catch(error){generationRetryAfter=Date.now()+300000;valid=[]}
+  }
+  if(!valid.length){
+   const fallback=localPracticeRound(subject,topic);valid=fallback.rows;topicMatched=fallback.topicMatched;local=true;
+  }
   if(valid.length<3)throw new Error("La ronda llegó incompleta. Inténtalo otra vez.");
   const pool=valid.map(q=>[q.subject,q.prompt,q.options[q.correctIndex],...q.options.filter((_,i)=>i!==q.correctIndex)]);
   S.aiRecent=[...S.aiRecent,...valid.map(q=>q.prompt)].slice(-30);save();closeModal();
+  if(local)toast(topicMatched?"Ronda preparada con el banco de estudio.":"No encontramos ese tema. Practicarás preguntas de la materia elegida.");
   quiz(pool.map((_,i)=>i),{title:mode==="bot"?"Duelo con Lexito":"Práctica con Lexito",pool,generated:true,meta:valid,...(mode==="bot"?{per:20,bot:1}:{time:180}),done:r=>{
    rewardPractice(mode==="bot"?"duelo":"preguntas nuevas");
    const win=mode!=="bot"||r.right>r.bot;gain(r.right*10,win?10:3);if(mode==="bot")arenaPts(win?20:5);
