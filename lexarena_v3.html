@@ -174,6 +174,13 @@ nav button.on{color:var(--coffee-gold);background:rgba(216,183,124,.09)}
 .flash-notice strong{color:var(--coffee-gold);font-weight:650}
 .flash-notice button.btn2{flex:none;width:auto;min-height:32px;margin:0;padding:5px 9px;border-color:transparent;font-size:12px}
 @media(hover:hover){.home-action:hover{background:var(--coffee-raised);border-color:rgba(216,183,124,.7)}}
+.promotion-banner{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100;display:grid;gap:3px;max-width:90%;padding:15px 22px;text-align:center;border:1px solid #e8bd62;border-radius:16px;background:#352b1d;color:#ffe4a3;box-shadow:0 8px 30px #0008;animation:pop .5s ease}
+.promotion-banner span{font-size:13px;color:#e8d3aa}
+.rank-progress{margin:10px 0;padding:12px}
+.rank-progress .bar{margin:8px 0}
+.ai-field{width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#172033;color:#e2e8f0;margin:5px 0 9px}
+.cosmetic-preview{display:flex;align-items:center;gap:10px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head>
 <body>
 <div id="toasts" class="fixed top-0 left-0 right-0 z-40 max-w-[480px] mx-auto pointer-events-none" style="padding-top:env(safe-area-inset-top,0px)"></div>
@@ -182,21 +189,24 @@ nav button.on{color:var(--coffee-gold);background:rgba(216,183,124,.09)}
     <a class="brand" href="#" onclick="go('home');return false"><span class="brand-mark" id="brandIcon"></span><span>LexArena</span></a>
     <div class="header-stats">
       <span class="header-stat" id="hLv"></span><span class="header-stat" id="hSt"></span>
-      <span class="header-stat" id="hEn"></span><span class="header-stat" id="hCo"></span>
+      <button class="header-stat" id="hEn" onclick="energyPanel()" aria-label="Ver energía"></button><span class="header-stat" id="hCo"></span>
       <button id="hGm" onclick="gemShop()" aria-label="Ver tus sellos"></button>
       <button id="cloudStatus" class="cloud-status" data-state="loading" onclick="authPanel()" aria-label="Tu cuenta y tu avance"></button>
       <button id="bell" onclick="openNotifs()" class="relative" aria-label="Notificaciones"><span id="bellIcon"></span><i id="badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] rounded-full px-1 not-italic"></i></button>
     </div>
   </div>
   <div class="bar mt-2" style="max-width:1040px;margin-left:auto;margin-right:auto"><i id="hBar"></i></div>
+  <div id="levelProgress" class="text-xs text-slate-400 mt-1" aria-live="off"></div>
 </header>
 <main id="app" class="flex-1 overflow-y-auto"></main>
 <nav id="nav" class="flex border-t border-slate-700 bg-slate-900"></nav>
 <div id="tip" class="card"></div>
 <div id="modal"><div id="mbox"></div></div>
 
+<script src="./lexarena_content.js"></script>
+<script src="./lexarena_mascot.js"></script>
 <script>
-/* El banco de preguntas se carga exclusivamente desde Supabase. */
+/* El catálogo combina el contenido de Supabase con material de estudio local. */
 const Q=[];
 const ICONS={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -274,7 +284,7 @@ function clearLegacyBrowserData(){
 const legacyDataCleanupFailed=clearLegacyBrowserData();
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let cloudUser=null,authToken=null,cloudReady=false,cloudTimer=null,cloudSaveNotice=false,catalogStatus="loading",catalogErrorMessage="",cloudSyncQueue=Promise.resolve(),authMode="register";
-let QIDS=[],BOTS=[];
+let QIDS=[],BOTS=[];const QREF={};
 function cloudHeader(){
  const b=$("cloudStatus");if(!b)return;
  const state=cloudUser?(cloudSaveNotice?"error":cloudReady?"connected":"loading"):catalogStatus==="error"?"error":catalogStatus==="loading"?"loading":"offline";
@@ -310,8 +320,8 @@ const FRASES=["¡Hoy es un gran día para ganar un caso!","¡Tu racha va crecien
 
 /* La tienda y sus artículos se cargan desde Supabase. */
 const SHOP=[];
-const DEF={xp:0,coins:50,gems:0,en:10,et:0,streak:0,best:0,last:"",s7:0,own:[],eq:[],pet:"base",ok:[],er:{},ans:0,won:0,prem:false,gift:0,pd:"",cd:"",lg:0,wp:0,wk:"",fl:null,fn:0,mute:false,nt:[],unread:0,gv:[],gd:[],gw:[]};
-const createDefaultState=()=>({...DEF,own:[],eq:[],ok:[],er:{},nt:[],gv:[],gd:[],gw:[]});
+const DEF={xp:0,coins:50,gems:0,en:10,et:0,streak:0,best:0,last:"",s7:0,own:[],eq:[],pet:"base",ok:[],er:{},ans:0,won:0,prem:false,gift:0,pd:"",cd:"",lg:0,wp:0,wk:"",fl:null,fn:0,mute:false,nt:[],unread:0,gv:[],gd:[],gw:[],energyGift:"",rewardDay:"",rewardModes:[],rewardCount:0,practiceRounds:0,aiRecent:[],caseHistory:[],questionHistory:[]};
+const createDefaultState=()=>({...DEF,own:[],eq:[],ok:[],er:{},nt:[],gv:[],gd:[],gw:[],rewardModes:[],aiRecent:[],caseHistory:[],questionHistory:[]});
 let S=createDefaultState();
 function normalizeState(value){
  const result=createDefaultState();if(!value||typeof value!=="object"||Array.isArray(value))return result;
@@ -331,20 +341,45 @@ function save(){
  if(!cloudUser||!cloudReady)return;
  clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloudNow,900);
 }
-const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],shuf=a=>[...a].sort(()=>Math.random()-.5);
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0];
+function shuf(a){const out=[...a];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+function selectQuestions(subject,count){
+ const pool=Q.map((q,i)=>i).filter(i=>!subject||Q[i][0]===subject);
+ const recent=new Set(S.questionHistory||[]),fresh=shuf(pool.filter(i=>!recent.has(QIDS[i]))),old=shuf(pool.filter(i=>recent.has(QIDS[i])));
+ const selected=[...fresh,...old].slice(0,count);
+ S.questionHistory=[...(S.questionHistory||[]),...selected.map(i=>QIDS[i])].slice(-30);save();return selected;
+}
+function selectCase(){
+ const fresh=CASOS.map((c,i)=>i).filter(i=>!(S.caseHistory||[]).includes(i));
+ const index=pick(fresh.length?fresh:CASOS.map((c,i)=>i));
+ S.caseHistory=fresh.length?[...(S.caseHistory||[]),index].slice(-Math.max(1,CASOS.length-1)):[index];
+ save();return CASOS[index];
+}
 const TH=[0,100,300,600],STAGE=["Estudiante","Pasante","Abogado","Juez"],STAGE_ICON=["scroll","book","balance","gavel"];
 const lvl=()=>S.xp>=600?4:S.xp>=300?3:S.xp>=100?2:1;
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 const pct=m=>{const total=Q.filter(q=>q[0]===m).length;return total?Math.round(S.ok.filter(i=>Q[i][0]===m).length/total*100):0};
 const fmt=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+":"+String(ms%60).padStart(2,"0")};
 
 /* Racha diaria. Cada 7 días seguidos regala 3 💎 (una sola vez por hito) */
-function activity(){const t=today();if(S.last===t)return;const y=new Date();y.setDate(y.getDate()-1);
- S.streak=S.last===y.toISOString().slice(0,10)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=t;
+function activity(){const t=today();if(S.last===t)return;const y=new Date(Date.now()-4*3600000-864e5).toISOString().slice(0,10);
+ S.streak=S.last===y?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=t;
  if(S.streak%7===0&&S.s7!==S.streak){S.s7=S.streak;S.gems+=3;toast("🔥 ¡Una semana seguida! ¡Ganaste 3 sellos!")}}
 /* gain(xp, lexcoins, sellos). El Pase de Grado duplica los LexCoins. Subir de nivel da 5 💎 */
 function gain(xp,c,g){const l0=lvl();S.xp+=xp;S.coins+=Math.round(c*(S.prem?2:1));S.gems+=g||0;activity();
- if(lvl()>l0){S.gems+=5;toast("🎉 ¡Subiste al nivel "+lvl()+"! ¡Aquí tienes 5 sellos!") }save();header()}
+ if(lvl()>l0){const seals=5*(lvl()-l0);S.gems+=seals;announcePromotion("¡Ascendiste a "+STAGE[lvl()-1]+"!","Nivel "+lvl()+" · +"+seals+" sellos")}save();header()}
+function announcePromotion(title,detail){
+ const banner=document.createElement("div");banner.className="promotion-banner";banner.setAttribute("role","status");
+ banner.innerHTML=`<strong>${safeText(title)}</strong><span>${safeText(detail)}</span>`;document.body.appendChild(banner);
+ setTimeout(()=>banner.remove(),6000);pushNote(title+" · "+detail);
+}
+function rewardPractice(mode){
+ const day=today();if(S.rewardDay!==day){S.rewardDay=day;S.rewardModes=[];S.rewardCount=0;S.practiceRounds=0}
+ S.practiceRounds=(S.practiceRounds||0)+1;
+ const first=!S.rewardModes.includes(mode);if(first)S.rewardModes.push(mode);
+ const amount=Math.min(12-S.rewardCount,first?2:S.practiceRounds%3===0?1:0);
+ if(amount>0){S.gems+=amount;S.rewardCount+=amount;toast("💎 +"+amount+" sellos por practicar")}save();
+}
 
 /* =====================================================
    SISTEMA DE ENERGÍA ⚡ (máx. 10, +1 cada 30 min)
@@ -352,23 +387,32 @@ function gain(xp,c,g){const l0=lvl();S.xp+=xp;S.coins+=Math.round(c*(S.prem?2:1)
    Se recalcula con el tiempo real transcurrido, aunque la app haya estado cerrada.
    Costos: Flashcards 1⚡ · Simulacro 3⚡ · Juicio/Duelo 2⚡ · Caso del Día gratis. Premium: infinita.
    ===================================================== */
-const MAXE=10,REG=30*60000;
+const MAXE=10,REG=15*60000;
 function en(){const n=Date.now();if(S.en>=MAXE){S.et=n;return S.en}
  const k=Math.floor((n-S.et)/REG);if(k>0){S.en=Math.min(MAXE,S.en+k);S.et=S.en>=MAXE?n:S.et+k*REG}return S.en}
 function spend(c){if(S.prem)return true;if(en()<c){empty(c);return false}S.en-=c;save();header();return true}
+function energyPanel(){
+ const energy=en();modal(`<h2 class="text-xl font-bold text-amber-400">Tu energía · ${energy}/${MAXE}</h2>
+ <p class="text-sm mt-2">Las pruebas cronometradas y el juego de parejas usan energía. Las tarjetas, los juicios y los duelos se pueden practicar gratis.</p>
+ <p class="text-sm mt-2">Recuperas 1 de energía cada 15 minutos. ${energy<MAXE?"Próxima recarga en "+fmt(REG-(Date.now()-S.et))+".":""}</p>
+ ${energy<MAXE&&S.energyGift!==today()?'<button class="btn" onclick="claimEnergy()">Recuperar 3 gratis hoy</button>':""}
+ <button class="btn2" onclick="buyEn()">Cambiar 5 sellos por hasta 5 de energía</button>
+ <button class="btn2" onclick="closeModal()">Cerrar</button>`);
+}
 /* Modal "Lexito está agotado": esperar / anuncio / comprar con 💎 / Pase de Grado */
 function empty(c){modal(`<div class="text-center"><div class="text-6xl">😴</div><h2 class="text-xl font-bold mt-1">¡Lexito necesita una pausa!</h2>
  <p class="text-sm text-slate-300 my-2">Te quedan ${S.en} de energía y necesitas ${c}. En ${fmt(REG-(Date.now()-S.et))} tendrás más. ¿Qué hacemos?</p>
  <button class="btn2" onclick="closeModal()">Vuelvo luego</button>
- <button class="btn2" onclick="ad()">Recuperar 2 de energía · anuncio de prueba</button>
+ ${S.energyGift!==today()?`<button class="btn2" onclick="claimEnergy()">Recuperar 3 de energía gratis hoy</button>`:""}
+ <button class="btn2" onclick="closeModal();go('study')">Practicar gratis en Aprender</button>
  <button class="btn2" onclick="buyEn()">Usar 5 sellos para recuperar energía</button>
  <button class="btn" onclick="paywall('Juega todo lo que quieras')">Conocer el Pase · energía ilimitada</button></div>`)}
-function ad(){modal(`<div class="text-center"><div class="text-5xl idle">📺</div><p class="mt-2">Lexito está recargando energía…</p><div class="bar mt-3"><i id="ab" style="width:0;transition:width 4s linear"></i></div></div>`);
- setTimeout(()=>$("ab")&&($("ab").style.width="100%"),50);
- setTimeout(()=>{S.en=Math.min(MAXE,S.en+2);if(S.en>=MAXE)S.et=Date.now();save();header();closeModal();toast("¡Listo! Recuperaste 2 de energía.")},4200)}
-function buyEn(){if(S.gems<5)return gemShop("Te hacen falta sellos para cambiar por energía.");S.gems-=5;S.en+=10;save();header();closeModal();toast("¡Ya tienes 10 de energía!") }
+function claimEnergy(){if(S.energyGift===today())return;const before=en();S.en=Math.min(MAXE,S.en+3);S.energyGift=today();if(S.en>=MAXE)S.et=Date.now();save();header();closeModal();toast("Recuperaste "+(S.en-before)+" de energía.")}
+function buyEn(){if(S.gems<5)return gemShop("Te hacen falta sellos para cambiar por energía.");const before=en();if(before>=MAXE)return toast("Tu energía ya está completa.");S.gems-=5;S.en=Math.min(MAXE,S.en+5);if(S.en>=MAXE)S.et=Date.now();save();header();closeModal();toast("Recuperaste "+(S.en-before)+" de energía.") }
 /* Compra de Sellos con dinero real (SIMULADA en esta demo) */
-function gemShop(msg){modal(`<div class="text-center"><h2 class="text-xl font-bold text-amber-400">💎 Sellos de LexArena</h2>${msg?`<p class="text-sm text-red-300">${msg}</p>`:""}<p class="text-xs text-slate-400 mb-2">Tienda de prueba · No se hará ningún cobro.</p>
+function gemShop(msg){modal(`<div class="text-center"><h2 class="text-xl font-bold text-amber-400">💎 Sellos de LexArena</h2>${msg?`<p class="text-sm text-red-300">${safeText(msg)}</p>`:""}
+ <p class="text-sm mt-2">Los sellos sirven para accesorios especiales y recargas de energía. Gana 2 al completar por primera vez cada modalidad del día y 1 por cada tres rondas, hasta 12 al día. Los ascensos también dan sellos.</p>
+ <p class="text-xs text-slate-400 mb-2">Tienda de prueba · No se hará ningún cobro.</p>
  ${[[10,10],[55,50],[120,100]].map(p=>`<button class="btn2" onclick="S.gems+=${p[0]};save();header();toast('+${p[0]} 💎');gemShop()">${p[0]} 💎 · Bs. ${p[1]}</button>`).join("")}<button class="btn" onclick="closeModal()">Cerrar</button></div>`)}
 
 /* =====================================================
@@ -395,8 +439,19 @@ function flashBar(){if(!flashOn())return"";const i=SHOP.find(x=>x.id===S.fl.id);
    ===================================================== */
 const LG=[["Bronce","🥉"],["Plata","🥈"],["Oro","🥇"],["Diamante","💎"]],LT=[100,200,350];
 function wkey(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}
-function weekly(){const k=wkey();if(S.wk===k)return;if(S.wk&&S.wp>=LT[S.lg]&&S.lg<3){S.lg++;S.coins+=50;setTimeout(()=>toast("🏆 ¡Ascendiste a la liga "+LG[S.lg][0]+"! +50 🪙"),800)}S.wk=k;S.wp=0;save()}
-const arenaPts=n=>{S.wp+=n;save()};
+function promoteLeague(){
+ while(S.lg<3&&S.wp>=LT[S.lg]){S.wp-=LT[S.lg];S.lg++;S.coins+=50;announcePromotion("¡Liga "+LG[S.lg][0]+"!","Ascenso de liga · +50 monedas")}
+}
+function weekly(){S.wk=wkey();promoteLeague();save()}
+const arenaPts=n=>{S.wp+=n;promoteLeague();save()};
+function levelProgressCard(){
+ const l=lvl(),start=TH[l-1],next=TH[l];
+ return `<div class="card rank-progress"><b>Nivel ${l} · ${STAGE[l-1]}</b><div class="bar"><i style="width:${l===4?100:(S.xp-start)/(next-start)*100}%"></i></div><p class="text-xs text-slate-400">${l===4?"Nivel máximo · "+S.xp+" puntos":(S.xp-start)+" de "+(next-start)+" puntos para "+STAGE[l]}</p></div>`;
+}
+function leagueProgress(){
+ const goal=LT[S.lg];
+ return `<div class="card rank-progress"><b>Liga ${LG[S.lg][0]}</b><div class="bar"><i style="width:${goal?Math.min(100,S.wp/goal*100):100}%"></i></div><p class="text-xs text-slate-400">${goal?S.wp+" de "+goal+" puntos para "+LG[S.lg+1][0]+". Asciendes al alcanzar la meta.":"Llegaste a la liga máxima."} Juicio ganado +30 · Duelo ganado +20.</p></div>`;
+}
 
 /* =====================================================
    UI BASE
@@ -412,6 +467,7 @@ function header(){const l=lvl(),a=TH[l-1],b=TH[l]||TH[3],e=en();
  $("hGm").innerHTML=`${uiIcon("seal",16)}<span>${S.gems}</span>`;
  $("bellIcon").innerHTML=uiIcon("bell",18);cloudHeader();
  $("hBar").style.width=(l===4?100:(S.xp-a)/(b-a)*100)+"%";
+ $("levelProgress").textContent=l===4?"Juez · nivel máximo · "+S.xp+" puntos":STAGE[l-1]+" · "+(S.xp-a)+"/"+(b-a)+" puntos para "+STAGE[l];
  $("badge").textContent=S.unread||"";$("badge").style.display=S.unread?"block":"none"}
 function tick(){header();const c=$("fcd");if(c){if(flashOn())c.textContent=fmt(S.fl.u-Date.now());else $("fbar").style.display="none"}}
 const TABS=[["home","home","Inicio"],["study","book","Aprender"],["arena","sword","Jugar"],["shop","shop","Tienda"],["profile","user","Mi perfil"]];
@@ -425,20 +481,10 @@ const view=h=>{$("app").innerHTML=iconifyHTML(`<div class="screen p-4">${h}</div
 /* =====================================================
    MASCOTA: 3 versiones (base / Búho Juez Supremo / VIP Premium con monóculo y traje)
    ===================================================== */
-function mascot(){const e=S.eq,l=lvl(),p=S.prem&&S.pet==="vip"?"vip":S.pet==="juez"?"juez":"base";
- const toga=e.includes("toga")?"linear-gradient(#d7b877,#9a714c)":p==="vip"?"linear-gradient(#55443a,#302720)":(p==="juez"||l===4)?"linear-gradient(#625349,#342c26)":"";
- const sp=e.includes("fx")?[10,40,80,120,150,25].map((x,i)=>`<span class="sp" style="left:${x}px;top:${40+i*14}px;animation-delay:${i*.4}s">${uiIcon("sparkle",16)}</span>`).join(""):"";
- const A=(s,name,size)=>`<span class="absolute" style="${s};line-height:1">${uiIcon(name,size)}</span>`;
- const badge=["cards","scroll","balance","gavel"][l-1];
- return `<div class="relative mx-auto" style="width:170px;height:170px" onclick="talk()"><div id="lex" class="idle absolute inset-0 text-center" role="img" aria-label="Lexito, búho de LexArena" style="font-size:120px;line-height:170px">&#x1F989;
- ${toga?`<div class="absolute" style="left:35px;bottom:6px;width:100px;height:60px;border-radius:50px 50px 14px 14px;background:${toga};opacity:.9;${p==="vip"?"border:2px solid rgba(216,183,124,.8)":""}"></div>`:""}
- ${e.includes("corbata")&&p!=="vip"?A("left:68px;bottom:20px","tie",34):""}
- ${e.includes("gafas")&&p!=="vip"?A("left:56px;top:40px","glasses",46):""}
- ${p==="vip"?A("left:56px;top:-16px","hat",46)+`<span class="absolute" style="left:84px;top:48px;width:26px;height:26px;border:3px solid #d8b77c;border-radius:50%"></span>`+A("left:70px;bottom:18px","tie",30):""}
- ${p==="juez"?A("left:-10px;bottom:14px","gavel",34):""}
- ${A("left:0;top:6px",p==="vip"?"crown":p==="juez"?"balance":badge,28)}
- ${sp}</div></div>
- <div id="bub" class="card mx-auto mt-2 px-3 py-2 text-sm text-center max-w-[260px]" style="visibility:hidden">·</div>`}
+function mascot(){
+ return `<div class="relative mx-auto" style="width:180px;height:180px" onclick="talk()"><div id="lex" class="idle" role="img" aria-label="Lexito, búho de LexArena">${drawLexito(S,lvl())}</div></div>
+ <div id="bub" class="card mx-auto mt-2 px-3 py-2 text-sm text-center max-w-[260px]" style="visibility:hidden">·</div>`;
+}
 /* Clic en Lexito: 1 recompensa al día (5-20 🪙, o con suerte 1 💎) */
 function talk(){const l=$("lex"),b=$("bub");l.classList.remove("idle");void l.offsetWidth;l.classList.add("hop");setTimeout(()=>l.classList.add("idle"),650);let m=pick(FRASES);
  if(S.pd!==today()){S.pd=today();if(Math.random()<.04){S.gems++;m="🍀 ¡Suerte! Lexito te regala 1 sello"}else{const c=5+(Math.random()*16|0);S.coins+=c;m="🎁 Lexito encontró "+c+" monedas para ti"}save();header()}
@@ -453,17 +499,18 @@ const SCR={
   <div class="home-actions grid grid-cols-2 gap-2"><button class="home-action" onclick="daily()">${uiIcon("gift",17)}<span>${can?"¡Regalo diario!":"Regalo en "+Math.ceil(left/36e5)+" h"}</span></button><button class="home-action" aria-label="Caso del Día, ${S.cd===today()?"ya jugaste":"listo para jugar"}" onclick="casoDia()">${uiIcon(S.cd===today()?"check":"balance",17)}<span>Caso del Día</span></button></div>
   <button class="home-glossary" onclick="glos()">${uiIcon("book",16)}Palabras del Derecho · gratis</button>
   <div class="card home-progress text-sm"><div class="home-progress-title"><b class="text-amber-400">Lo que ya sabes</b><button onclick="go('study')">¡A aprender! ${uiIcon("arrow",14)}</button></div>${Object.keys(MAT).map(m=>`<div class="home-progress-row"><div class="flex justify-between"><span>${MAT[m]} ${m}</span><span>${pct(m)}%</span></div><div class="bar"><i style="width:${pct(m)}%"></i></div></div>`).join("")}</div>`},
- study(){return `<h2 class="text-xl font-bold text-amber-400">📚 ¡A jugar y aprender!</h2><p class="text-slate-400 text-sm mb-2">Algunas actividades usan energía; verás cuánto cuesta cada una. ${S.prem?"Con tu Pase puedes jugar sin límite.":"¡Las partidas en línea y el glosario son gratis!"}</p>
+ study(){return `<h2 class="text-xl font-bold text-amber-400">📚 ¡A jugar y aprender!</h2><p class="text-slate-400 text-sm mb-2">Las tarjetas y el glosario son gratis. Las pruebas cronometradas usan 2 de energía. ${S.prem?"Con tu Pase puedes jugar sin límite.":""}</p>
+  <div class="card p-3 mb-3"><h3 class="font-bold text-amber-400">Preguntas nuevas con Lexito</h3><p class="text-xs text-slate-300">Genera una ronda por materia o tema con OpenRouter. Revisa las explicaciones y fuentes sugeridas.</p><button class="btn2" onclick="aiPanel('study')">Preparar una ronda con IA</button></div>
   <div class="card p-3 mb-3 vipbox"><div class="font-bold">🌱 ¿Empezamos desde cero?</div><p class="text-xs text-slate-400 mb-1">Aprende palabras nuevas a tu ritmo. Las tarjetas y el glosario son gratis.</p><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="tcards()">🃏 Aprender palabras</button><button class="btn2" onclick="match()">🧩 Une las parejas · 1 energía</button></div><div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="glos()">📖 Ver el glosario</button><button class="btn2" onclick="examC()">🎓 Reto de palabras</button></div></div>
   <div class="subject-grid">${Object.keys(MAT).map(m=>`<div class="card p-3 mb-3"><div class="flex justify-between font-bold"><span>${MAT[m]} ${m}</span><span class="text-amber-400">${pct(m)}%</span></div><div class="bar my-2"><i style="width:${pct(m)}%"></i></div>
-  <div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="fc('${m}')">🃏 Practicar · 1 energía</button><button class="btn2" onclick="sim('${m}')">⏱️ Jugar una ronda · 3 energía</button></div></div>`).join("")}</div>`},
+  <div class="grid grid-cols-2 gap-2"><button class="btn2" onclick="fc('${m}')">🃏 Practicar gratis</button><button class="btn2" onclick="sim('${m}')">⏱️ Ronda · 2 energía</button></div></div>`).join("")}</div>`},
  arena(){const nx=LT[S.lg]||0;return `<h2 class="text-xl font-bold text-amber-400">⚔️ ¡A jugar!</h2>
-  <div class="card p-3 my-2"><div class="flex justify-between font-bold"><span>Tu liga: ${LG[S.lg][1]} ${LG[S.lg][0]}</span><span>${S.wp}${S.lg<3?" / "+nx:""} puntos</span></div><div class="bar my-2"><i style="width:${S.lg<3?Math.min(100,S.wp/nx*100):100}%"></i></div><p class="text-xs text-slate-400">${S.lg<3?"¡Gana "+nx+" puntos esta semana y sube de liga el lunes!":"¡Llegaste a la liga más alta!"} Juicio: +30 · Duelo: +20 puntos.</p></div>
+  ${leagueProgress()}
   ${onlineLobbyCard()}
-  <button class="btn" onclick="juicio()">🏛️ Juicio virtual · 2 de energía</button><button class="btn2" onclick="duel()">🤖 Practicar con un bot · 2 de energía</button>
+  <button class="btn" onclick="juicio()">🏛️ Juicio virtual · gratis</button><button class="btn2" onclick="duel()">🤖 Practicar con un bot · gratis</button><button class="btn2" onclick="aiPanel('bot')">🤖 Duelo con preguntas nuevas</button>
   <h3 class="font-bold mt-4 mb-2">🏆 ¿Quién va ganando?</h3>${board()}`},
  shop(){const it=i=>{const o=S.own.includes(i.id),q=i.pet?S.pet==="juez":S.eq.includes(i.id),p=price(i),f=flashOn()&&S.fl.id===i.id&&!o;
-   return `<div class="card p-3 mb-2 flex items-center justify-between ${f?"flash":""}"><span>${i.e} ${i.n}${f?' <b class="text-amber-400 text-xs">-50%</b>':""}</span><button class="${o?"btn2":"btn"}" style="width:auto;margin:0;padding:8px 12px" onclick="buy('${i.id}')">${o?(q?"Quitar":"Equipar"):(f?`<s class="opacity-60">${i.p}</s> `:"")+p+(i.c==="c"?" 🪙":" 💎")}</button></div>`};
+   return `<div class="card p-3 mb-2 flex items-center justify-between ${f?"flash":""}"><span class="cosmetic-preview">${cosmeticIcon(i.id)||safeText(i.e)} <span>${safeText(i.n)}${f?' <b class="text-amber-400 text-xs">-50%</b>':""}</span></span><button class="${o?"btn2":"btn"}" style="width:auto;margin:0;padding:8px 12px" onclick="buy('${i.id}')">${o?(q?"Quitar":"Equipar"):(f?`<s class="opacity-60">${i.p}</s> `:"")+p+(i.c==="c"?" 🪙":" 💎")}</button></div>`};
   return `<h2 class="text-xl font-bold text-amber-400">🛍️ Tienda</h2><div class="card p-3 my-2">${mascot()}</div>${flashBar()}
   <div class="flex justify-between text-sm"><span>🪙 ${S.coins}</span><button onclick="gemShop()" class="text-amber-400 font-bold">💎 ${S.gems} · Conseguir sellos</button></div>
   <h3 class="font-bold mt-3 mb-1">Accesorios · Monedas</h3>${SHOP.filter(i=>i.c==="c").map(it).join("")}
@@ -471,7 +518,7 @@ const SCR={
   <h3 class="font-bold mt-3 mb-1">🎓 Con tu Pase</h3><div class="card p-3 flex justify-between items-center vipbox"><span>🎩 Búho VIP, con monóculo y traje</span><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="vip()">${S.prem?(S.pet==="vip"?"Quitar":"Equipar"):"🔒 Conocer el Pase"}</button></div>`},
  profile(){return `<h2 class="text-xl font-bold text-amber-400">👤 Mi perfil ${S.prem?'<span class="vip text-sm">Pase de Grado</span>':""}</h2>
   <div class="grid grid-cols-2 gap-2 my-3 text-center">${[["Preguntas respondidas",S.ans],["Casos ganados",S.won],["Tu mejor racha",S.best+" 🔥"],["Puntos ganados",S.xp]].map(x=>`<div class="card p-3"><div class="text-2xl font-bold text-amber-400">${x[1]}</div><div class="text-xs text-slate-400">${x[0]}</div></div>`).join("")}</div>
-  ${S.prem?"":'<button class="btn" onclick="paywall()">🎓 Conoce el Pase · Bs. 35/mes</button>'}${dom()}${tracker()}
+  ${levelProgressCard()}${leagueProgress()}${S.prem?"":'<button class="btn" onclick="paywall()">🎓 Conoce el Pase · Bs. 35/mes</button>'}${dom()}${tracker()}
   <button class="btn2" onclick="S.mute=!S.mute;save();go('profile')">${S.mute?"🔕 Avisos apagados · activar":"🔔 Avisos activos · silenciar"}</button>
   <button class="btn2" style="border-color:#ef4444;color:#ef4444" onclick="resetP(this)">Empezar de nuevo</button>`}};
 function resetP(b){if(b.dataset.s){S=createDefaultState();save();header();go("home")}else{b.dataset.s=1;b.textContent="¿Borramos tu avance? Toca otra vez para confirmar"}}
@@ -479,7 +526,7 @@ function resetP(b){if(b.dataset.s){S=createDefaultState();save();header();go("ho
 function tracker(){const L=Object.entries(S.er).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const rows=L.length?L.map(([i,n])=>`<div class="card p-2 mb-1 text-xs"><b class="text-amber-400">${Q[i][0]}</b> · la repasamos ${n} ${n===1?"vez":"veces"}: ${Q[i][1]}</div>`).join(""):'<p class="text-xs text-slate-400">¡Vas muy bien! Por ahora no hay nada pendiente.</p>';
  return S.prem?`<div class="mt-3"><h3 class="font-bold text-amber-400 mb-1">📊 Lo que puedes practicar</h3>${rows}${termStats()}</div>`:`<div class="card p-3 mt-3"><h3 class="font-bold">📊 ¿Qué puedo practicar más? 🔒</h3><p class="text-xs text-slate-400">Con el Pase, Lexito te ayuda a encontrar los temas que más cuestan.</p><button class="btn2" onclick="paywall()">Ver el Pase</button></div>`}
-function daily(){if(Date.now()-S.gift<864e5)return toast("¡Mañana te espera otro regalo! 🎁");const c=10+(Math.random()*41|0);S.gift=Date.now();gain(0,c);toast("🎁 ¡Ganaste "+c*(S.prem?2:1)+" monedas!");go("home")}
+function daily(){if(Date.now()-S.gift<864e5)return toast("¡Mañana te espera otro regalo! 🎁");const c=10+(Math.random()*41|0);S.gift=Date.now();gain(0,c,2);toast("🎁 ¡Ganaste "+c*(S.prem?2:1)+" monedas y 2 sellos!");go("home")}
 /* Compra: descuenta la moneda correspondiente (al precio con oferta si aplica) y equipa */
 function buy(id){const i=SHOP.find(x=>x.id===id),k=i.c==="c"?"coins":"gems";
  if(!S.own.includes(id)){const p=price(i);if(S[k]<p)return k==="gems"?gemShop("Te faltan "+(p-S.gems)+" 💎"):toast("Te faltan "+(p-S.coins)+" 🪙. ¡Una ronda más y llegas!");S[k]-=p;S.own.push(id);if(i.pet)S.pet="juez";else S.eq.push(id);toast("¡Es tuyo! "+i.e)}
@@ -498,8 +545,8 @@ function board(){
    FLASHCARDS (1⚡ por sesión) y MOTOR DE QUIZ
    ===================================================== */
 let deck=[];
-function fc(m){if(!spend(1))return;deck=shuf(Q.map((q,i)=>i).filter(i=>Q[i][0]===m));fcShow(m)}
-function fcShow(m){if(!deck.length){gain(0,5);return view(`<div class="text-center card p-6"><div class="text-6xl pop">🎓</div><h2 class="font-bold text-lg mt-2">¡Terminaste todas las tarjetas! +5 monedas</h2><button class="btn" onclick="go('study')">Elegir otra ronda</button></div>`)}
+function fc(m){deck=shuf(Q.map((q,i)=>i).filter(i=>Q[i][0]===m)).slice(0,10);fcShow(m)}
+function fcShow(m){if(!deck.length){gain(0,5);rewardPractice("tarjetas");return view(`<div class="text-center card p-6"><div class="text-6xl pop">🎓</div><h2 class="font-bold text-lg mt-2">¡Terminaste las tarjetas! +5 monedas</h2><button class="btn" onclick="go('study')">Elegir otra ronda</button></div>`)}
  const q=Q[deck[0]];view(`<div class="text-sm text-slate-400 mb-2">${MAT[m]} ${m} · Quedan ${deck.length}</div><div class="card3d" onclick="$('fi').classList.toggle('f')"><div class="inner" id="fi"><div class="face"><div><div class="study-card-label">Pregunta</div>${hl(q[1])}</div></div><div class="face back"><div><div class="study-card-label">Respuesta</div>${q[2]}</div></div></div></div>
  <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Mostrar respuesta</button>
  <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="fcR('${m}',0)">😓 Quiero practicarla</button><button class="btn" onclick="fcR('${m}',1)">😎 ¡Me la sabía! +10 puntos</button></div><button class="btn2" onclick="go('study')">Terminar por ahora</button>`)}
@@ -509,19 +556,52 @@ function quiz(list,o){clearInterval(tm);quiz.emp=0;let i=0,right=0,bot=0,errs=[]
  const end=()=>{clearInterval(tm);o.done({right,bot,errs,n:list.length})};
  const ans=k=>{if(busy)return;busy=1;const id=list[i],ok=k===2;
   document.querySelectorAll(".opt").forEach(b=>{if(+b.dataset.k===2)b.classList.add("ok");else if(+b.dataset.k===k)b.classList.add("ko")});
-  S.ans++;const qq=(o.pool||Q)[id];if(ok){right++;if(o.pool)mastered(qq[6]);else if(!S.ok.includes(id))S.ok.push(id)}else{errs.push(id);if(o.pool)weak(qq[6]);else{S.er[id]=(S.er[id]||0)+1;const ts=terms(qq[1]);if(ts.length){ts.forEach(weak);if(!quiz.emp){quiz.emp=1;toast("🦉 ¡No pasa nada! Empezamos por lo básico y aprendemos juntos.")}}}}if(o.bot&&Math.random()<.6)bot++;save();
-  setTimeout(()=>{i++;show()},900)};
+  S.ans++;const qq=(o.pool||Q)[id];if(ok){right++;if(o.generated){}else if(o.pool)mastered(qq[6]);else if(!S.ok.includes(id))S.ok.push(id)}else{errs.push(id);if(o.generated){}else if(o.pool)weak(qq[6]);else{S.er[id]=(S.er[id]||0)+1;const ts=terms(qq[1]);if(ts.length)ts.forEach(weak)}}if(o.bot&&Math.random()<.6)bot++;save();
+  const feedback=$("quizFeedback"),meta=o.generated?o.meta[id]:null,ref=meta?.reference||(!o.pool?QREF[QIDS[id]]:"");
+  if(feedback){feedback.innerHTML=`<div class="card p-3 mt-2"><b class="${ok?"text-green-400":"text-amber-400"}">${ok?"¡Correcto!":"Respuesta correcta"}</b><p class="text-sm">${safeText(qq[2])}</p>${meta?`<p class="text-sm mt-1">${safeText(meta.explanation)}</p>`:""}${ref?`<p class="text-xs text-slate-400 mt-1">${safeText(ref)}</p>`:""}<button class="btn" id="quizNext">Continuar</button></div>`;
+   $("quizNext").onclick=()=>{i++;show()};feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
+  }else{i++;show()}
+ };
  function show(){if(i>=list.length)return end();busy=0;if(o.per)left=o.per;const q=(o.pool||Q)[list[i]],ops=shuf([2,3,4,5]);
-  view(`<div class="flex justify-between text-sm text-slate-300"><span>${o.title} · ${i+1}/${list.length}${o.bot?" · Tú "+right+" – Rival "+bot:""}</span><b id="tl" class="text-amber-400"></b></div><div class="bar my-2"><i id="tb"></i></div><div class="question-panel"><div class="question-panel-label">${uiIcon("info",16)} Pregunta</div><div class="font-semibold">${o.pool?q[1]:hl(q[1])}</div></div><div class="question-options-label">Elige una respuesta</div><div class="quiz-options">${ops.map((k,index)=>`<button class="opt quiz-option" data-k="${k}"><span class="option-key">${String.fromCharCode(65+index)}</span><span>${q[k]}</span></button>`).join("")}</div>`);
+  view(`<div class="flex justify-between text-sm text-slate-300"><span>${safeText(o.title)} · ${i+1}/${list.length}${o.bot?" · Tú "+right+" – Rival "+bot:""}</span><b id="tl" class="text-amber-400"></b></div><div class="bar my-2"><i id="tb"></i></div><div class="question-panel"><div class="question-panel-label">${uiIcon("info",16)} Pregunta</div><div class="font-semibold">${o.pool?safeText(q[1]):hl(q[1])}</div></div><div class="question-options-label">Elige una respuesta</div><div class="quiz-options">${ops.map((k,index)=>`<button class="opt quiz-option" data-k="${k}"><span class="option-key">${String.fromCharCode(65+index)}</span><span>${safeText(q[k])}</span></button>`).join("")}</div><div id="quizFeedback"></div>`);
   document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>ans(+b.dataset.k));upd(0)}
  function upd(d){left-=d;$("tl").textContent=o.per?left+"s":fmt(left*1000);$("tb").style.width=left/tot*100+"%"}
  tm=setInterval(()=>{if(busy)return;upd(1);if(left<=0){if(o.per)ans(-1);else end()}},1000);show()}
 
 /* Simulacro (3⚡): ganar (≥60%) da 15 🪙; si no, 3 🪙 de consolación */
-function sim(m){if(!spend(3))return;const list=shuf(Q.map((q,i)=>i).filter(i=>Q[i][0]===m)).slice(0,5);
- quiz(list,{title:"Prueba de "+m,time:180,done:r=>{const good=r.right>=Math.ceil(r.n*.6),xp=r.right*12,c=good?15:3;gain(xp,c);notify(good?"win":"fail");
+function sim(m){if(!spend(2))return;const list=selectQuestions(m,5);
+ quiz(list,{title:"Prueba de "+m,time:180,done:r=>{const good=r.right>=Math.ceil(r.n*.6),xp=r.right*12,c=good?15:3;gain(xp,c);rewardPractice("simulacro");notify(good?"win":"fail");
  modal(`<div class="text-center"><div class="text-5xl pop">${good?"🏆":"📘"}</div><h2 class="text-xl font-bold mt-2">${r.right} de ${r.n} correctas</h2><p class="text-amber-400">¡Ganaste ${xp} puntos y ${c*(S.prem?2:1)} monedas!</p></div>
   ${r.errs.length?`<div class="mt-3 text-sm"><b>¡Estas las repasamos luego!</b>${r.errs.map(i=>`<div class="card p-2 mt-1">${Q[i][1]}<br><span class="text-green-400">✔ ${Q[i][2]}</span></div>`).join("")}</div>`:""}<button class="btn" onclick="closeModal();go('study')">¡A seguir aprendiendo!</button>`)}})}
+
+function aiPanel(mode){
+ modal(`<h2 class="text-xl font-bold text-amber-400">Ronda con Lexito</h2>
+ <p class="text-sm mt-2">Elige una materia y, si quieres, un tema. Se solicitarán hasta 5 preguntas nuevas a OpenRouter. La generación puede consumir saldo de la cuenta del proyecto.</p>
+ <label for="aiSubject" class="text-sm">Materia</label><select id="aiSubject" class="ai-field"><option>Mixta</option>${Object.keys(MAT).map(m=>`<option>${m}</option>`).join("")}</select>
+ <label for="aiTopic" class="text-sm">Tema opcional</label><input id="aiTopic" class="ai-field" maxlength="100" placeholder="Por ejemplo, contratos">
+ <button class="btn" onclick="startAI('${mode}')">Generar ${mode==="bot"?"duelo":"práctica"}</button><button class="btn2" onclick="closeModal()">Cancelar</button></div>`);
+}
+async function startAI(mode){
+ const subject=$("aiSubject")?.value||"Mixta",topic=$("aiTopic")?.value.trim()||"";
+ if(!authToken)return authPanel();
+ modal(`<div class="text-center py-4"><div class="text-4xl idle">🦉</div><h2 class="font-bold mt-2">Lexito prepara tus preguntas</h2><p class="text-sm">Esto puede tardar unos segundos.</p></div>`);
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/generate-questions",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({token:authToken,subject,topic,recent:S.aiRecent.slice(-30)}),signal:AbortSignal.timeout(60000)});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"No pudimos preparar la ronda.");
+  const rows=Array.isArray(data.questions)?data.questions:[];
+  const valid=rows.filter(q=>q&&Object.hasOwn(MAT,q.subject)&&typeof q.prompt==="string"&&typeof q.explanation==="string"&&typeof q.reference==="string"&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(x=>typeof x==="string")&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
+  if(valid.length<3)throw new Error("La ronda llegó incompleta. Inténtalo otra vez.");
+  const pool=valid.map(q=>[q.subject,q.prompt,q.options[q.correctIndex],...q.options.filter((_,i)=>i!==q.correctIndex)]);
+  S.aiRecent=[...S.aiRecent,...valid.map(q=>q.prompt)].slice(-30);save();closeModal();
+  quiz(pool.map((_,i)=>i),{title:mode==="bot"?"Duelo con Lexito":"Práctica con Lexito",pool,generated:true,meta:valid,...(mode==="bot"?{per:20,bot:1}:{time:180}),done:r=>{
+   rewardPractice(mode==="bot"?"duelo":"práctica IA");
+   const win=mode!=="bot"||r.right>r.bot;gain(r.right*10,win?10:3);if(mode==="bot")arenaPts(win?20:5);
+   modal(`<h2 class="text-xl font-bold text-amber-400">Ronda terminada</h2><p class="mt-2">${r.right} de ${r.n} correctas${mode==="bot"?" · Lexito "+r.bot:""}</p><p class="text-sm">Ganaste ${r.right*10} puntos y ${(win?10:3)*(S.prem?2:1)} monedas.</p><button class="btn" onclick="closeModal();go('${mode==="bot"?"arena":"study"}')">Continuar</button><button class="btn2" onclick="aiPanel('${mode}')">Preparar otra ronda</button>`);
+  }});
+ }catch(error){
+  modal(`<h2 class="text-lg font-bold text-amber-400">No se pudo generar la ronda</h2><p class="text-sm mt-2">${safeText(error.message||"Revisa tu conexión e inténtalo otra vez.")}</p><button class="btn" onclick="aiPanel('${mode}')">Intentar de nuevo</button><button class="btn2" onclick="closeModal();go('${mode==="bot"?"arena":"study"}')">Usar el banco de estudio</button>`);
+ }
+}
 
 /* =====================================================
    MULTIJUGADOR EN TIEMPO REAL · Supabase Realtime (sin servidor propio)
@@ -683,6 +763,7 @@ function receiveOnlineFinished(payload){
 function completeOnlineMatch(){
  const game=onlineMatch;if(!game||!game.mineDone||!game.theirsDone)return;
  clearInterval(tm);clearTimeout(matchTimeout);onlineMatch=null;$("nav").style.display="flex";
+ rewardPractice("duelo en línea");
  const result=game.mine>game.theirs?"¡Ganaste!":game.mine===game.theirs?"¡Empate!":"¡Buen intento!";
  const xp=game.mine>game.theirs?25:game.mine===game.theirs?10:5,coins=game.mine>game.theirs?12:game.mine===game.theirs?5:2,points=game.mine>game.theirs?25:game.mine===game.theirs?10:5;
  gain(xp,coins);arenaPts(points);
@@ -707,17 +788,17 @@ async function leaveOnlineMatch(){
 /* =====================================================
    ARENA: Duelo de práctica (2⚡), Juicio (2⚡) y Caso del Día
    ===================================================== */
-function duel(){if(!spend(2))return;view(`<div class="text-center py-16"><div class="text-6xl idle">🔎</div><p class="mt-3">¡Lexito está preparando la ronda!</p></div>`);
- setTimeout(()=>quiz(shuf(Q.map((q,i)=>i)).slice(0,3),{title:"Duelo con "+pick(["LexBot","Dra. Camila","Fiscal Mendoza"]),per:10,bot:1,done:r=>{const w=r.right>r.bot;if(w){gain(20,10);arenaPts(20);notify("win")}else{gain(5,0);arenaPts(5);notify("fail")}
-  modal(`<div class="text-center"><div class="text-6xl ${w?"pop":"shake"}">${w?"🥇":r.right===r.bot?"🤝":"😵"}</div><h2 class="text-xl font-bold mt-2">${w?"¡Le ganaste a Lexito!":r.right===r.bot?"¡Empate!":"¡Lexito ganó esta vez!"}</h2><p>Tú ${r.right} – Lexito ${r.bot}</p><p class="text-amber-400">${w?"¡Ganaste 10 monedas y 20 puntos de liga!":"¡Ganaste 5 puntos de liga por jugar!"}</p><button class="btn" onclick="closeModal();go('arena')">¡Otra partida!</button></div>`)}}),2000)}
+function duel(){
+ quiz(selectQuestions(null,5),{title:"Duelo con "+pick(["LexBot","Dra. Camila","Fiscal Mendoza"]),per:10,bot:1,done:r=>{const w=r.right>r.bot;rewardPractice("duelo");if(w){gain(20,10);arenaPts(20);notify("win")}else{gain(5,0);arenaPts(5);notify("fail")}
+  modal(`<div class="text-center"><div class="text-6xl ${w?"pop":"shake"}">${w?"🥇":r.right===r.bot?"🤝":"😵"}</div><h2 class="text-xl font-bold mt-2">${w?"¡Le ganaste a Lexito!":r.right===r.bot?"¡Empate!":"¡Lexito ganó esta vez!"}</h2><p>Tú ${r.right} – Lexito ${r.bot}</p><p class="text-amber-400">${w?"¡Ganaste 10 monedas y 20 puntos de liga!":"¡Ganaste 5 puntos de liga por jugar!"}</p><button class="btn" onclick="closeModal();go('arena')">¡Otra partida!</button></div>`)}})}
 /* El PRIMER argumento de cada lista (D=Defensor, F=Fiscal) es el correcto; se mezclan al mostrar */
 const CASOS=[];
-function juicio(){if(!spend(2))return;const c=pick(CASOS);view(`<h2 class="text-xl font-bold text-amber-400">🏛️ Juicio virtual</h2><div class="question-panel"><div class="question-panel-label">${uiIcon("balance",16)} Caso</div><div class="text-sm">${hl(c.t)}</div></div><p class="question-options-label">¿A quién ayudas?</p><div class="grid grid-cols-2 gap-2"><button class="btn" id="rF">👨‍⚖️ A la Fiscalía</button><button class="btn" id="rD">🛡️ A la Defensa</button></div>`);
+function juicio(){const c=selectCase();if(!c)return;view(`<h2 class="text-xl font-bold text-amber-400">🏛️ Juicio virtual</h2><div class="question-panel"><div class="question-panel-label">${uiIcon("balance",16)} Caso</div><div class="text-sm">${hl(c.t)}</div></div><p class="question-options-label">¿Qué parte quieres representar?</p><div class="grid grid-cols-2 gap-2"><button class="btn" id="rF">${c.roles?c.roles.F[0].toUpperCase()+c.roles.F.slice(1):"Fiscalía"}</button><button class="btn" id="rD">${c.roles?c.roles.D[0].toUpperCase()+c.roles.D.slice(1):"Defensa"}</button></div>`);
  $("rF").onclick=()=>arg(c,"F",0);$("rD").onclick=()=>arg(c,"D",0)}
-function casoDia(){if(S.cd===today())return toast("Ya jugaste el Caso del Día. ¡Vuelve mañana!");arg(CASOS[Math.floor(Date.now()/864e5)%CASOS.length],"D",1)}
+function casoDia(){if(S.cd===today())return toast("Ya jugaste el Caso del Día. ¡Vuelve mañana!");arg(CASOS[Math.floor(Date.parse(today()+"T00:00:00Z")/864e5)%CASOS.length],"D",1)}
 /* d=1 → Caso del Día: sin energía, una sola oportunidad, premio extra (+25 🪙 +1 💎) */
-function arg(c,r,d){const A=c[r];view(`<h2 class="font-bold text-amber-400">${d?"⚖️ Caso del Día · ":"Tu turno como "+(r==="F"?"fiscal":"defensor")}</h2><div class="question-panel"><div class="question-panel-label">${uiIcon("balance",16)} Caso</div><div class="text-sm">${hl(c.t)}</div></div><p class="question-options-label">Elige la respuesta más acertada</p><div class="quiz-options">${shuf(A.map((a,i)=>[a,i===0])).map((a,i)=>`<button class="opt quiz-option" data-w="${a[1]?1:0}"><span class="option-key">${String.fromCharCode(65+i)}</span><span>${a[0]}</span></button>`).join("")}</div>`);
- document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const w=b.dataset.w==="1";S.ans++;if(d)S.cd=today();
+function arg(c,r,d){const A=c[r];view(`<h2 class="font-bold text-amber-400">${d?"⚖️ Caso del Día · ":"Tu turno como "+(c.roles?.[r]||(r==="F"?"fiscal":"defensor"))}</h2><div class="question-panel"><div class="question-panel-label">${uiIcon("balance",16)} Caso</div><div class="text-sm">${hl(c.t)}</div></div><p class="question-options-label">Elige la respuesta más acertada</p><div class="quiz-options">${shuf(A.map((a,i)=>[a,i===0])).map((a,i)=>`<button class="opt quiz-option" data-w="${a[1]?1:0}"><span class="option-key">${String.fromCharCode(65+i)}</span><span>${safeText(a[0])}</span></button>`).join("")}</div>`);
+ document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const w=b.dataset.w==="1";document.querySelectorAll(".opt").forEach(x=>x.disabled=true);S.ans++;if(d)S.cd=today();rewardPractice(d?"caso del día":"juicio");
   if(w){S.won++;d?gain(50,25,1):(gain(50,10),arenaPts(30));notify("win")}else{gain(5,0);if(!d)arenaPts(5);notify("fail")}
   modal(`<div class="text-center"><div class="text-7xl ${w?"pop":"shake"}">${w?"🏆":"🔨"}</div><h2 class="text-xl font-bold mt-2">${w?"¡Ganaste el caso!":"Esta vez no salió"}</h2><p class="text-amber-400">${w?(d?"+50 puntos · +25 monedas · +1 sello":"+50 puntos · +10 monedas · +30 puntos de liga"):"+5 puntos por intentarlo"}</p>${w?"":`<p class="text-sm mt-2 text-slate-300">Una buena respuesta habría sido: <b>${A[0]}</b></p>`}<button class="btn" onclick="closeModal();go('${d?"home":"arena"}')">Continuar</button></div>`)})}
 
@@ -781,7 +862,7 @@ function gdet(i){seen(i);const t=GL[i];modal(`<h2 class="text-lg font-bold text-
 let td=[];
 function tcards(){const a=[...GL.keys()];td=[...shuf(a.filter(i=>S.gw.includes(i))),...shuf(a.filter(i=>!S.gw.includes(i)&&!S.gd.includes(i))),...shuf(a.filter(i=>S.gd.includes(i)))].slice(0,10);
  if(S.gw.length)toast("🦉 Empezamos por las palabras que quieres practicar.");tshow()}
-function tshow(){if(!td.length)return view(`<div class="text-center card p-6"><div class="text-6xl pop">🌱</div><h2 class="font-bold text-lg mt-2">¡Terminaste esta ronda!</h2><p class="text-sm text-slate-400 mt-1">Cada palabra nueva ya es un logro.</p><button class="btn" onclick="tcards()">¡Otra ronda!</button><button class="btn2" onclick="go('study')">Elegir otra actividad</button></div>`);
+function tshow(){if(!td.length){rewardPractice("palabras");return view(`<div class="text-center card p-6"><div class="text-6xl pop">🌱</div><h2 class="font-bold text-lg mt-2">¡Terminaste esta ronda!</h2><p class="text-sm text-slate-400 mt-1">Cada palabra nueva ya es un logro.</p><button class="btn" onclick="tcards()">¡Otra ronda!</button><button class="btn2" onclick="go('study')">Elegir otra actividad</button></div>`)}
  const i=td[0],t=GL[i];seen(i);view(`<div class="text-sm text-slate-400 mb-2">🌱 Te quedan ${td.length} palabras por practicar${S.gw.includes(i)?" · ¡Vamos con calma!":""}</div><div class="card3d" style="height:300px" onclick="$('fi').classList.toggle('f')"><div class="inner" id="fi"><div class="face"><div><div class="text-xs text-slate-400">${MAT[t[1]]} ${t[1]}</div><div class="text-xl">${t[0]}</div></div></div><div class="face back" style="overflow:auto;font-size:13px;font-weight:400"><div><p><b>${t[3]}</b></p><p class="mt-2">Por ejemplo: ${t[4]}</p></div></div></div></div>
  <button class="btn2" onclick="$('fi').classList.toggle('f')">🔄 Mostrar respuesta</button><button class="btn2" onclick="lex(${i},'lx3')">¿Lexito me lo explica?</button><div id="lx3" class="text-sm"></div>
  <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="tr(0)">😓 La quiero practicar</button><button class="btn" onclick="tr(1)">😎 ¡Ya me la sé! +10 puntos</button></div><button class="btn2" onclick="go('study')">Terminar por ahora</button>`)}
@@ -792,7 +873,7 @@ function match(){if(!spend(1))return;
  view(`<div class="flex justify-between text-sm"><b>🧩 ¡Une las palabras con su significado!</b><b id="mt" class="text-amber-400"></b></div><div class="bar my-2"><i id="mb"></i></div><p class="text-xs text-slate-400 mb-2">Toca una palabra y luego su significado. ¡Tienes 45 segundos!</p>
  <div class="grid grid-cols-2 gap-2"><div>${shuf(ids).map(i=>`<button class="opt" data-t="${i}">${GL[i][0]}</button>`).join("")}</div><div>${shuf(ids).map(i=>`<button class="opt" style="font-size:12px" data-d="${i}">${GL[i][2]}</button>`).join("")}</div></div>`);
  const upd=()=>{$("mt").textContent=left+"s";$("mb").style.width=left/45*100+"%"};upd();
- const fin=win=>{clearInterval(tm);if(win){gain(15,5);ids.forEach(i=>bad.has(i)||mastered(i))}else ids.forEach(i=>ok.has(i)||weak(i));
+ const fin=win=>{clearInterval(tm);if(win){gain(15,5);rewardPractice("parejas");ids.forEach(i=>bad.has(i)||mastered(i))}else ids.forEach(i=>ok.has(i)||weak(i));
   modal(`<div class="text-center"><div class="text-6xl ${win?"pop":"shake"}">${win?"🧩":"⏰"}</div><h2 class="text-xl font-bold mt-2">${win?"¡Todo encaja!":"¡Se nos acabó el tiempo!"}</h2><p class="text-amber-400">${win?"¡Ganaste 15 puntos y "+5*(S.prem?2:1)+" monedas!":"No pasa nada. ¡Las palabras que faltaron te esperan para otra ronda!"}</p><button class="btn" onclick="closeModal();go('study')">¡A seguir aprendiendo!</button></div>`)};
  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll("[data-t]").forEach(x=>x.style.outline="");sel=+b.dataset.t;b.style.outline="2px solid #fbbf24"});
  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(sel===null||b.disabled)return;const d=+b.dataset.d,tb=document.querySelector(`[data-t="${sel}"]`);tb.style.outline="";
@@ -802,7 +883,7 @@ function match(){if(!spend(1))return;
 /* Examen de Conceptos (Premium): 8 preguntas «¿definición de X?». Reutiliza quiz() con o.pool */
 function examC(){if(!S.prem)return paywall("El reto de palabras viene con el Pase de Grado");if(!spend(2))return;
  const pool=shuf([...GL.keys()]).slice(0,8).map(i=>{const o=GL.map((t,k)=>k).filter(k=>k!==i).sort((a,b)=>(GL[b][1]===GL[i][1])-(GL[a][1]===GL[i][1])||Math.random()-.5).slice(0,3);return [GL[i][1],"¿Cuál es la definición de «"+GL[i][0]+"»?",GL[i][2],GL[o[0]][2],GL[o[1]][2],GL[o[2]][2],i]});
- quiz(pool.map((_,k)=>k),{title:"Reto de palabras",time:240,pool,done:r=>{const g=r.right>=6;gain(r.right*8,g?15:3);notify(g?"win":"fail");
+ quiz(pool.map((_,k)=>k),{title:"Reto de palabras",time:240,pool,done:r=>{const g=r.right>=6;rewardPractice("reto de palabras");gain(r.right*8,g?15:3);notify(g?"win":"fail");
   modal(`<div class="text-center"><div class="text-5xl pop">${g?"🎓":"📘"}</div><h2 class="text-xl font-bold mt-2">${r.right} de ${r.n} respuestas correctas</h2><p class="text-amber-400">+${r.right*8} puntos</p><button class="btn" onclick="closeModal();go('study')">Continuar</button></div>`)}})}
 /* Dominio de conceptos por materia (gratis en el Perfil) y estadísticas detalladas (Premium) */
 function domBars(){return Object.keys(MAT).map(m=>{const L=GL.map((t,i)=>[t,i]).filter(([t])=>t[1]===m),d=L.filter(([t,i])=>S.gd.includes(i)).length,p=L.length?Math.round(d/L.length*100):0;return `<div class="mt-2 flex justify-between text-sm"><span>${MAT[m]} ${m}</span><span>${p}% (${d}/${L.length})</span></div><div class="bar"><i style="width:${p}%"></i></div>`}).join("")}
@@ -989,13 +1070,34 @@ async function loadCloudCatalogs(){
   const valid=["D","F"].every(role=>{const argumentsForRole=(row.case_arguments||[]).filter(argument=>argument.role===role);return argumentsForRole.length>=2&&argumentsForRole.filter(argument=>argument.is_correct).length===1});
   return {item,valid};
  }).filter(row=>row.valid&&row.item.D.length&&row.item.F.length).map(row=>row.item);
- if(mappedQuestions.length<5||mappedTerms.length<4||!mappedCases.length)throw new Error("Falta cargar el contenido inicial del juego en Supabase. Ejecuta supabase/migrations/20261218040000_lexarena_catalog_starter_content.sql desde el SQL Editor y vuelve a intentarlo.");
  const mappedItems=items.filter(row=>row.item_type!=="premium").map(row=>({id:row.id,n:row.name,e:row.emoji,p:row.price,c:row.currency==="lexcoins"?"c":"g",...(row.item_type==="mascot"?{pet:1}:{})}));
  Q.splice(0,Q.length,...mappedQuestions.map(row=>row.q));QIDS.splice(0,QIDS.length,...mappedQuestions.map(row=>row.id));
  GL.splice(0,GL.length,...mappedTerms);LX.splice(0,LX.length,...terms.map(row=>row.lexito_explanation||row.simple_definition));rebuildGlossaryIndex();
  CASOS.splice(0,CASOS.length,...mappedCases);SHOP.splice(0,SHOP.length,...mappedItems);
+ appendStudyContent();
  BOTS=[];
  catalogStatus="connected";cloudHeader();
+}
+
+function appendStudyContent(){
+ const key=s=>nz(s).trim().replace(/\s+/g," ");
+ const questions=new Set(Q.map(q=>key(q[1])));
+ for(const [subject,rows] of Object.entries(LEXARENA_CONTENT.subjects))rows.forEach((row,i)=>{
+  if(questions.has(key(row[0])))return;
+  const id=`local-${subject}-${i}`;Q.push([subject,...row]);QIDS.push(id);QREF[id]=LEXARENA_CONTENT.refs[subject];questions.add(key(row[0]));
+ });
+ const terms=new Set(GL.map(t=>key(t[0])));
+ LEXARENA_CONTENT.terms.forEach(([term,subject,formal,simple,example,keyword])=>{
+  if(terms.has(key(term)))return;
+  GL.push([term,subject,formal,simple,example,[keyword]]);LX.push(simple);terms.add(key(term));
+ });
+ const cases=new Set(CASOS.map(c=>key(c.t)));
+ LEXARENA_CONTENT.cases.forEach(([t,d,f,w1,w2,w3],i)=>{
+  if(cases.has(key(t)))return;
+  const roles=i===2||i===3?{D:"defensa",F:"acusación"}:i>=4?{D:"parte afectada",F:"autoridad"}:{D:"parte demandada",F:"parte solicitante"};
+  CASOS.push({t,D:[d,w1,w2],F:[f,w1,w3],roles});cases.add(key(t));
+ });
+ rebuildGlossaryIndex();
 }
 
 /* ARRANQUE */
