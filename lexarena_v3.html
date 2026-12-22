@@ -206,14 +206,18 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .level-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header .music-toggle{display:inline-flex;align-items:center;gap:6px;min-height:32px;min-width:0;padding:4px 10px;border-radius:10px;font-size:12px;font-weight:700}
 header .music-toggle[aria-expanded="true"]{border-color:var(--accent);background:var(--surface-raised)}
-.music-panel{position:fixed;right:max(12px,calc((100vw - 1160px)/2));bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:40;width:min(370px,calc(100vw - 24px));padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px #0008}
+.music-panel{position:fixed;right:max(12px,calc((100vw - 1160px)/2));bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:40;width:min(340px,calc(100vw - 24px));padding:7px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 8px 24px #0006}
 .music-panel[hidden]{display:none}
-.music-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.music-panel h2{margin:0;color:var(--accent);font-size:16px}
-.music-panel p{margin:6px 0 10px;color:var(--muted);font-size:12px;line-height:1.5}
-.music-panel button{border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:var(--surface-raised);color:var(--ink);font-size:12px;cursor:pointer}
+.music-panel-head{display:flex;align-items:center;gap:6px}
+.music-panel button{border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--surface-raised);color:var(--ink);font-size:12px;cursor:pointer;min-height:32px}
+.music-panel .music-name{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--accent);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-panel-details{padding:8px 2px 2px}
+.music-panel-details[hidden]{display:none}
+.music-panel-details p{margin:6px 0;color:var(--muted);font-size:12px;line-height:1.4}
+.music-panel a{display:inline-block;margin-top:6px;color:var(--accent);font-size:12px;text-decoration:underline}
 .music-panel iframe{display:block;width:100%;height:120px;border:0}
-.music-panel a{display:inline-block;margin-top:8px;color:var(--accent);font-size:12px;text-decoration:underline}
+.music-mount-clip{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.music-mount-clip.expanded{position:static;width:100%;height:auto;overflow:visible;clip-path:none;pointer-events:auto}
 </style></head>
 <body>
 <div id="toasts" class="fixed top-0 left-0 right-0 z-40 max-w-[480px] mx-auto pointer-events-none" style="padding-top:env(safe-area-inset-top,0px)"></div>
@@ -233,11 +237,17 @@ header .music-toggle[aria-expanded="true"]{border-color:var(--accent);background
     <button id="musicToggle" class="music-toggle" type="button" aria-controls="musicPanel" aria-expanded="false" onclick="toggleAmbientMusic()"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>Música</button>
   </div>
 </header>
-<aside id="musicPanel" class="music-panel" aria-label="Música ambiental" hidden>
-  <div class="music-panel-head"><h2>Música ambiental</h2><button type="button" onclick="stopAmbientMusic()">Cerrar y detener</button></div>
-  <p>Empezamos con Mice on Venus, de C418. Si no suena, pulsa reproducir en el player.</p>
-  <div id="musicPlayer"></div>
-  <a href="https://c418.bandcamp.com/album/minecraft-volume-alpha" target="_blank" rel="noopener noreferrer">Álbum oficial de C418</a>
+<aside id="musicPanel" class="music-panel" aria-label="Música" hidden>
+  <div class="music-panel-head">
+    <button id="musicName" class="music-name" type="button" title="Mostrar u ocultar el reproductor" aria-expanded="false" aria-controls="musicDetails" onclick="setMusicExpanded(!musicExpanded)">Mice on Venus · C418</button>
+    <button id="musicPlay" type="button" aria-label="Reproducir" onclick="toggleMusicPlayback()">▶</button>
+    <button type="button" aria-label="Detener música" onclick="stopAmbientMusic()">×</button>
+  </div>
+  <div id="musicMount" class="music-mount-clip"><div id="musicPlayer"></div></div>
+  <div id="musicDetails" class="music-panel-details" hidden>
+    <p id="musicHint" hidden>Si no se escucha, pulsa reproducir.</p>
+    <a id="musicLink" href="https://c418.bandcamp.com/album/minecraft-volume-alpha" target="_blank" rel="noopener noreferrer">Álbum de C418</a>
+  </div>
 </aside>
 <main id="app" class="flex-1 overflow-y-auto"></main>
 <nav id="nav" class="flex border-t border-slate-700 bg-slate-900"></nav>
@@ -246,6 +256,7 @@ header .music-toggle[aria-expanded="true"]{border-color:var(--accent);background
 
 <script src="./lexarena_content.js"></script>
 <script src="./lexarena_mascot.js"></script>
+<script src="./lexarena_music.js"></script>
 <script>
 /* El catálogo combina el contenido de Supabase con material de estudio local. */
 const Q=[];
@@ -516,25 +527,92 @@ function leagueProgress(){
    UI BASE
    ===================================================== */
 let dialogReturnFocus=null;
-function toggleAmbientMusic(){
- if(!$("musicPanel").hidden){stopAmbientMusic();return}
- startAmbientMusic();
+let musicExpanded=false,musicActive=false,musicPlaying=false,musicWanted=false;
+let musicAudio=null,musicIndex=0,musicVersion=0,musicUsingEmbed=false;
+function setMusicExpanded(expanded){
+ musicExpanded=expanded;
+ $("musicDetails").hidden=!expanded;
+ $("musicMount").classList.toggle("expanded",expanded&&musicUsingEmbed);
+ $("musicName").setAttribute("aria-expanded",String(expanded));
+ $("musicToggle").setAttribute("aria-expanded",String(expanded));
 }
-function startAmbientMusic(){
- const panel=$("musicPanel"),toggle=$("musicToggle");
- if(!panel.hidden)return;
- const player=document.createElement("iframe");
- player.title="Reproductor de Minecraft Volume Alpha, de C418";
- player.allow="autoplay";
- player.src="https://bandcamp.com/EmbeddedPlayer/v=2/album=1349219244/track=1757138908/size=large/bgcol=24211d/linkcol=d8b77c/tracklist=false/artwork=small/transparent=true/autoplay=true/";
- $("musicPlayer").replaceChildren(player);panel.hidden=false;toggle.setAttribute("aria-expanded","true");
+function musicTracks(){return Array.isArray(window.LEXARENA_MUSIC_TRACKS)?window.LEXARENA_MUSIC_TRACKS.filter(t=>t&&typeof t.src==="string"&&typeof t.title==="string"):[]}
+function updateMusicButton(){
+ const b=$("musicPlay");b.textContent=musicPlaying?"Ⅱ":"▶";
+ b.setAttribute("aria-label",musicPlaying?"Pausar música":"Reproducir música");
+ const track=musicTracks()[musicIndex];
+ $("musicName").textContent=(track&&!musicUsingEmbed?track.title:"Mice on Venus")+" · C418";
+}
+function toggleAmbientMusic(){
+ if(!musicActive){startAmbientMusic();setMusicExpanded(true);return}
+ setMusicExpanded(!musicExpanded);
+}
+function tryMusicPlay(){
+ if(!musicAudio||!musicWanted)return;
+ const audio=musicAudio;
+ audio.play().catch(()=>{if(audio===musicAudio){musicPlaying=false;updateMusicButton();$("musicHint").hidden=false}});
+}
+function toggleMusicPlayback(){
+ if(!musicActive){startAmbientMusic();return}
+ if(!musicAudio){setMusicExpanded(true);return}
+ musicWanted=!musicPlaying;
+ if(musicWanted)tryMusicPlay();else musicAudio.pause();
 }
 function stopAmbientMusic(){
- $("musicPlayer").replaceChildren();$("musicPanel").hidden=true;
- $("musicToggle").setAttribute("aria-expanded","false");$("musicToggle").focus();
+ musicVersion++;musicWanted=false;musicPlaying=false;musicActive=false;
+ if(musicAudio){musicAudio.pause();musicAudio.removeAttribute("src");musicAudio.load();musicAudio=null}
+ $("musicMount").innerHTML='<div id="musicPlayer"></div>';
+ musicUsingEmbed=false;$("musicPanel").hidden=true;setMusicExpanded(false);updateMusicButton();
+ if($("musicToggle").getClientRects().length)$("musicToggle").focus();
 }
+function useMusicEmbed(version){
+ if(!musicActive||version!==musicVersion)return;
+ if(musicAudio){musicAudio.pause();musicAudio.removeAttribute("src");musicAudio.load();musicAudio=null}
+ musicUsingEmbed=true;musicPlaying=false;
+ const frame=document.createElement("iframe");frame.title="Minecraft Volume Alpha · C418";
+ frame.allow="autoplay";
+ frame.src="https://bandcamp.com/EmbeddedPlayer/v=2/album=1349219244/track=1757138908/size=large/bgcol=24211d/linkcol=d8b77c/tracklist=false/artwork=small/transparent=true/autoplay=true/";
+ $("musicMount").replaceChildren(frame);
+ $("musicPlay").hidden=true;$("musicHint").hidden=false;
+ $("musicHint").textContent="Si no se escucha, abre la música y pulsa reproducir.";
+ setMusicExpanded(false);updateMusicButton();
+}
+function loadLocalMusic(version){
+ const tracks=musicTracks();
+ if(!tracks.length){useMusicEmbed(version);return}
+ const audio=new Audio();musicAudio=audio;audio.preload="auto";audio.volume=0.35;
+ let failures=0;
+ const loadTrack=()=>{
+  audio.src=tracks[musicIndex].src;updateMusicButton();tryMusicPlay();
+ };
+ audio.addEventListener("playing",()=>{if(audio!==musicAudio)return;failures=0;musicPlaying=true;$("musicHint").hidden=true;updateMusicButton()});
+ audio.addEventListener("pause",()=>{if(audio!==musicAudio)return;musicPlaying=false;updateMusicButton()});
+ audio.addEventListener("ended",()=>{
+  if(audio!==musicAudio||!musicWanted)return;
+  musicIndex=(musicIndex+1)%tracks.length;loadTrack();
+ });
+ audio.addEventListener("error",()=>{
+  if(audio!==musicAudio)return;
+  if(++failures>=tracks.length){useMusicEmbed(version);return}
+  musicIndex=(musicIndex+1)%tracks.length;loadTrack();
+ });
+ loadTrack();
+}
+function startAmbientMusic(){
+ if(musicActive)return;
+ musicActive=true;musicWanted=true;musicPlaying=false;musicIndex=0;musicUsingEmbed=false;
+ const version=++musicVersion;
+ $("musicPanel").hidden=false;$("musicPlay").hidden=false;$("musicHint").hidden=true;
+ setMusicExpanded(false);updateMusicButton();loadLocalMusic(version);
+}
+// Si el navegador espera una interacción, lo intentamos al usar la página.
+function retryMusicOnGesture(event){
+ if(musicActive&&musicWanted&&!musicPlaying&&musicAudio&&!event.target?.closest?.("#musicPanel,#musicToggle"))tryMusicPlay();
+}
+document.addEventListener("pointerdown",retryMusicOnGesture);
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"&&!$("musicPanel").hidden&&$("modal").style.display!=="flex")stopAmbientMusic();
+ if(event.key==="Escape"&&musicExpanded&&$("modal").style.display!=="flex")setMusicExpanded(false);
+ else retryMusicOnGesture(event);
 });
 function modal(h,dismissible=true){
  const overlay=$("modal"),box=$("mbox");

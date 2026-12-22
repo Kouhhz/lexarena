@@ -21,3 +21,15 @@ supabase functions deploy generate-questions --project-ref hhqheasrzozyaudbeffi
 Configura el secreto desde el panel de Supabase o mediante un archivo de entorno local excluido de Git. El valor debe ser la clave de OpenRouter. No lo incluyas en HTML ni en archivos JavaScript publicados. La generación requiere conexión y una sesión de LexArena. Si no está disponible, el banco de estudio sigue funcionando.
 
 Las referencias generales del material se basan en el Código Civil boliviano, la Constitución Política del Estado, el Código de Procedimiento Penal y la Ley 2341 de Procedimiento Administrativo. Revisa cambios normativos antes de usar el material en un examen.
+
+## Música
+
+La barra de música se puede abrir y minimizar sin detener la reproducción. Para usar archivos propios con permiso de reproducción en la web, agrégalos al proyecto y escribe sus rutas en `lexarena_music.js`. La primera pista será la primera en sonar. Publica también ese archivo y los audios junto a la página.
+
+```js
+window.LEXARENA_MUSIC_TRACKS = [
+  { title: "Mice on Venus", src: "./assets/music/mice-on-venus.mp3" },
+];
+```
+
+Sin archivos locales se muestra el reproductor oficial de Bandcamp. Los navegadores pueden bloquear el sonido automático hasta que la persona interactúe con la página. Con archivos locales, LexArena vuelve a intentarlo al interactuar.
