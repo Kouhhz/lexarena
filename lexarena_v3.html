@@ -203,6 +203,17 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .promotion-banner span{color:var(--muted)}
 @keyframes promotionIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:420px){#modal>div{padding:18px}}
+.level-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header .music-toggle{display:inline-flex;align-items:center;gap:6px;min-height:32px;min-width:0;padding:4px 10px;border-radius:10px;font-size:12px;font-weight:700}
+header .music-toggle[aria-expanded="true"]{border-color:var(--accent);background:var(--surface-raised)}
+.music-panel{position:fixed;right:max(12px,calc((100vw - 1160px)/2));bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:40;width:min(370px,calc(100vw - 24px));padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px #0008}
+.music-panel[hidden]{display:none}
+.music-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.music-panel h2{margin:0;color:var(--accent);font-size:16px}
+.music-panel p{margin:6px 0 10px;color:var(--muted);font-size:12px;line-height:1.5}
+.music-panel button{border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:var(--surface-raised);color:var(--ink);font-size:12px;cursor:pointer}
+.music-panel iframe{display:block;width:100%;height:120px;border:0}
+.music-panel a{display:inline-block;margin-top:8px;color:var(--accent);font-size:12px;text-decoration:underline}
 </style></head>
 <body>
 <div id="toasts" class="fixed top-0 left-0 right-0 z-40 max-w-[480px] mx-auto pointer-events-none" style="padding-top:env(safe-area-inset-top,0px)"></div>
@@ -218,8 +229,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     </div>
   </div>
   <div class="bar mt-2" style="max-width:1040px;margin-left:auto;margin-right:auto"><i id="hBar"></i></div>
-  <div id="levelProgress" class="text-xs text-slate-400 mt-1" aria-live="off"></div>
+  <div class="level-row"><div id="levelProgress" class="text-xs text-slate-400 mt-1" aria-live="off"></div>
+    <button id="musicToggle" class="music-toggle" type="button" aria-controls="musicPanel" aria-expanded="false" onclick="toggleAmbientMusic()"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>Música</button>
+  </div>
 </header>
+<aside id="musicPanel" class="music-panel" aria-label="Música ambiental" hidden>
+  <div class="music-panel-head"><h2>Música ambiental</h2><button type="button" onclick="stopAmbientMusic()">Cerrar y detener</button></div>
+  <p>Empezamos con Mice on Venus, de C418. Si no suena, pulsa reproducir en el player.</p>
+  <div id="musicPlayer"></div>
+  <a href="https://c418.bandcamp.com/album/minecraft-volume-alpha" target="_blank" rel="noopener noreferrer">Álbum oficial de C418</a>
+</aside>
 <main id="app" class="flex-1 overflow-y-auto"></main>
 <nav id="nav" class="flex border-t border-slate-700 bg-slate-900"></nav>
 <div id="tip" class="card"></div>
@@ -497,6 +516,26 @@ function leagueProgress(){
    UI BASE
    ===================================================== */
 let dialogReturnFocus=null;
+function toggleAmbientMusic(){
+ if(!$("musicPanel").hidden){stopAmbientMusic();return}
+ startAmbientMusic();
+}
+function startAmbientMusic(){
+ const panel=$("musicPanel"),toggle=$("musicToggle");
+ if(!panel.hidden)return;
+ const player=document.createElement("iframe");
+ player.title="Reproductor de Minecraft Volume Alpha, de C418";
+ player.allow="autoplay";
+ player.src="https://bandcamp.com/EmbeddedPlayer/v=2/album=1349219244/track=1757138908/size=large/bgcol=24211d/linkcol=d8b77c/tracklist=false/artwork=small/transparent=true/autoplay=true/";
+ $("musicPlayer").replaceChildren(player);panel.hidden=false;toggle.setAttribute("aria-expanded","true");
+}
+function stopAmbientMusic(){
+ $("musicPlayer").replaceChildren();$("musicPanel").hidden=true;
+ $("musicToggle").setAttribute("aria-expanded","false");$("musicToggle").focus();
+}
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&!$("musicPanel").hidden&&$("modal").style.display!=="flex")stopAmbientMusic();
+});
 function modal(h,dismissible=true){
  const overlay=$("modal"),box=$("mbox");
  if(overlay.style.display!=="flex")dialogReturnFocus=document.activeElement;
@@ -1207,5 +1246,5 @@ function appendStudyContent(){
 }
 
 /* ARRANQUE */
-catalogStatus=legacyDataCleanupFailed||!sb?"error":"offline";header();renderAccessGate();setInterval(tick,1000);
+catalogStatus=legacyDataCleanupFailed||!sb?"error":"offline";header();renderAccessGate();setInterval(tick,1000);startAmbientMusic();
 </script></body></html>
